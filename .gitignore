@@ -44,3 +44,4 @@ voz/KidNoez.ini
 
 # Rust build artifacts
 kidcut-rs/target/
+src-tauri/target/
