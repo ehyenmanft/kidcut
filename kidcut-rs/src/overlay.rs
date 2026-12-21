@@ -103,6 +103,8 @@ const ID_BTN_ZONE: usize = 1002;
 #[cfg(windows)]
 const ID_BTN_CAM: usize = 1003;
 #[cfg(windows)]
+const ID_BTN_BG: usize = 1010;
+#[cfg(windows)]
 const ID_BTN_VOZ: usize = 1004;
 #[cfg(windows)]
 const ID_BTN_SHOT: usize = 1005;
@@ -239,6 +241,7 @@ fn run_overlay_loop(
         }
         let show_txt = to_wide("Mostrar Barra Flotante");
         let rec_txt = to_wide(if is_recording { "Detener Grabacion" } else { "Grabar Pantalla" });
+        let cam_bg_txt = to_wide("Camara y Fondos IA");
         let voz_txt = to_wide("Abrir KidNoez (VOZ)");
         let shot_txt = to_wide("Captura PNG");
         let folder_txt = to_wide("Abrir Carpeta Grabaciones");
@@ -247,6 +250,7 @@ fn run_overlay_loop(
 
         AppendMenuW(hmenu, MF_STRING, ID_TRAY_SHOW, show_txt.as_ptr());
         AppendMenuW(hmenu, MF_STRING, ID_BTN_REC, rec_txt.as_ptr());
+        AppendMenuW(hmenu, MF_STRING, ID_BTN_BG, cam_bg_txt.as_ptr());
         AppendMenuW(hmenu, MF_STRING, ID_BTN_VOZ, voz_txt.as_ptr());
         AppendMenuW(hmenu, MF_STRING, ID_BTN_SHOT, shot_txt.as_ptr());
         AppendMenuW(hmenu, MF_STRING, ID_BTN_FOLDER, folder_txt.as_ptr());
@@ -279,6 +283,7 @@ fn run_overlay_loop(
                 let on = ctx.cam_enabled.load(Ordering::Relaxed);
                 ("📷", "CAM", Some(on))
             }
+            ID_BTN_BG => ("🎨", "FOND", None),
             ID_BTN_VOZ => {
                 let on = ctx.voz_enabled.load(Ordering::Relaxed);
                 ("🎙", "VOZ", Some(on))
@@ -518,6 +523,11 @@ fn run_overlay_loop(
                             });
                             InvalidateRect(ctx.btn_cam, std::ptr::null(), 1);
                         }
+                        ID_BTN_BG => {
+                            set_status(ctx, "Abriendo panel de camara y 24 fondos IA...");
+                            let cam_url = format!("{}?open=camera", ctx.editor_url);
+                            crate::launcher::open_in_browser(&cam_url);
+                        }
                         ID_BTN_VOZ => {
                             let kidnoez_exe = ctx.paths.base_dir.join("voz").join("KidNoez.exe");
                             if kidnoez_exe.is_file() {
@@ -655,7 +665,7 @@ fn run_overlay_loop(
         };
         RegisterClassW(&wc);
 
-        let bar_w = 446;
+        let bar_w = 500;
         let bar_h = 80;
         let screen_w = GetSystemMetrics(SM_CXSCREEN);
         let pos_x = (screen_w - bar_w) / 2;
@@ -710,11 +720,12 @@ fn run_overlay_loop(
         let btn_rec = make_btn(8, ID_BTN_REC);
         let btn_zone = make_btn(62, ID_BTN_ZONE);
         let btn_cam = make_btn(116, ID_BTN_CAM);
-        let btn_voz = make_btn(170, ID_BTN_VOZ);
-        let _ = make_btn(230, ID_BTN_SHOT);
-        let _ = make_btn(284, ID_BTN_FOLDER);
-        let _ = make_btn(338, ID_BTN_EDITOR);
-        let _ = make_btn(392, ID_BTN_HIDE);
+        let _ = make_btn(170, ID_BTN_BG);
+        let btn_voz = make_btn(224, ID_BTN_VOZ);
+        let _ = make_btn(284, ID_BTN_SHOT);
+        let _ = make_btn(338, ID_BTN_FOLDER);
+        let _ = make_btn(392, ID_BTN_EDITOR);
+        let _ = make_btn(446, ID_BTN_HIDE);
 
         let static_cls = to_wide("STATIC");
         let init_status = to_wide("Listo — pulsa un boton para iniciar");

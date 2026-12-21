@@ -23,7 +23,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const preview = setupPreviewCanvas(timelineEngine);
   const exportModal = setupExportModal(timelineEngine);
   setupConvertModal();
-  setupCameraKidNoezModal();
+  const cameraKidNoezModal = setupCameraKidNoezModal();
   setupShortcutsModal();
   setupHeaderBar(timelineEngine, () => exportModal.open());
   setupAssetLibrary(timelineEngine);
@@ -38,6 +38,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   // 3. Initialize Retro Splash Screen
   setupSplashScreen(() => {
     preview.resizeCanvas();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('open') === 'camera') {
+      cameraKidNoezModal.open();
+    }
   });
 });
 
