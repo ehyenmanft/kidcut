@@ -3,94 +3,156 @@
 <p align="center">
   <img src="public/logo.png" alt="KidCut Logo" width="220" />
   <br>
-  <b>Editor de video multicanal estilo CapCut con estética retro Pixel Art de 8 bits</b>
+  <b>Editor de video multicanal estilo CapCut con estética retro Pixel Art de 8 bits, grabador de pantalla y estudio de cámara con IA</b>
   <br>
-  <i>Ultra-ligero, determinista cuadro por cuadro, con 100 efectos retro y ejecutable nativo para Windows.</i>
+  <i>Backend nativo en <b>Rust</b> · Ventana de escritorio <b>Tauri v2 (WebView2)</b> · Segmentación de fondo <b>ONNX offline</b></i>
 </p>
 
 ---
 
 ## 🌟 Características Principales
 
-- **🎮 Estética Retro 8-Bits Auténtica**: Tipografías arcade (`Press Start 2P`, `Silkscreen`, `VT323`), interfaz pixelada, efectos CRT Scanlines y pantalla de carga retro (*"INSERT COIN"*).
-- **🕹️ 100 Efectos y Filtros Únicos**:
-  - **Paletas Retro (15)**: Game Boy, NES/Famicom, SNES 16-Bit, Mega Drive, Commodore 64, ZX Spectrum, CGA, EGA, Atari 2600, Cyberpunk, Vaporwave, Matrix, Ámbar CRT.
-  - **CRT & Pantallas (15)**: Scanlines, Tubo Curvo, Fósforo Glow, Trinitron RGB, Intercalado, Ruido TV, Jitter VHS, Glitch RGB, Bad Tracking, HUDs VHS y Low Batt.
-  - **Pixelación & Mosaico (15)**: Pixelado Micro a Ultra, Dithering Bayer y Floyd-Steinberg, Mosaico Hexagonal, Ladrillos, Panel LED, Punto de Cruz, ASCII Art.
-  - **Color & Cine (20)**: Film Noir, Sepia, Technicolor, Kodachrome, Polaroid, Bleach Bypass, X-Pro, Cálido 70s, Sci-Fi, Duotonos, Térmica FLIR, Visión Nocturna, Rayos X, Solarización, Posterizado.
-  - **Óptica & Lentes (15)**: Ojo de Pez, Distorsión de Barril, Ondas Acuáticas, Vórtice, Espejos, Caleidoscopios, Zoom Blur, Motion Blur, Tilt-Shift, Viñetas, Líneas Manga.
-  - **Atmósfera & Luz (10)**: Parpadeo Neón, Luz Estroboscópica, Lluvia y Nieve Pixel, Chispas, Polvo de Película, God Rays, Niebla, Confeti, Starfield Warp.
-  - **HUDs & Overlays (10)**: INSERT COIN, 1UP Score, Corazones de Vida, Barra de Jefe, Retícula Cyber, Gabinete Arcade, Game Boy, Temporizador 99, Alerta Peligro, Perforaciones 35mm.
-- **🖱️ Manipulación en Pantalla**: Mueve y escala stickers, texto e imágenes directamente en el lienzo de previsualización con manijas de esquina.
-- **🔊 Preservación de Audio Original**: Extracción y decodificación automática del audio original de videos importados (MP4/WebM) sincronizado en la línea de tiempo.
-- **🎬 Edición Multicanal**: Pistas de video (V1, V2...) y pistas de audio (A1, A2...) con herramientas de corte rápido (`Split / B`), recorte (`Trim`), duplicación y snapping magnético.
-- **⚡ Transiciones y Animaciones**: Disolvencia Pixel, Cortinillas H/V, Círculo Iris, Persianas, Glitch Wipe, TV Turn-Off; y animaciones de texto (Blink, Typewriter, Wave, Glitch, Rainbow, Pop).
-- **💾 Exportación HD Determinista**: Exporta en 1080p, 720p, 480p o 4K (16:9, 9:16, 1:1, 4:5) en **WebM**, **MP4**, **WAV** y **GIF Animado LZW** sin pérdida de cuadros en equipos de bajos recursos.
-- **🔴 Widget Flotante de Grabación**: Barra siempre visible (invisible en sus propias grabaciones) para grabar la pantalla en 1080p/30-60 FPS (Desktop Duplication + H.264 CRF 18, GPU si está disponible), capturar pantallazos PNG, y grabar el **audio del sistema** (WASAPI loopback) y el **micrófono** por separado. Botón 📹 para incluir la **cámara web** en una esquina (ideal para gameplay con tu cara), botón 🎨 para diseñar su **marco** (10 formas: círculo, hexágono, estrella, corazón, orgánico…; bordes sólido, doble, neón, brochazo o discontinuo; colores y degradados; filtros como B/N, sepia, vintage o pixel 8-bit; **24 fondos virtuales** como desenfocado, synthwave, galaxia o paisaje 8-bit, pintados detrás de la persona con IA (MediaPipe Selfie Segmentation sobre ONNX Runtime, carpeta `runtime/`); modo **espejo**; y **tamaño** ajustable de 30 % a 100 %) con vista previa en vivo, botón 👁 para **mostrar la cámara flotando en pantalla** y arrastrarla a cualquier parte (rueda del ratón o clic derecho para achicarla, agrandarla o volver al tamaño original; se graba donde la dejes; apagado, se compone sin verla en la última posición), y botón 📂 con la lista de grabaciones hechas. Las grabaciones se guardan en `Videos\KidCut_Grabaciones` con pista de mezcla + canales Sistema/Micrófono independientes.
-- **🎚️ Ecualizador de 5 Bandas por Clip**: 60 Hz · 250 Hz · 1 kHz · 4 kHz · 12 kHz (±12 dB) con presets (Voz clara, Podcast, Más graves, Brillo…), aplicado en vivo y en la exportación.
-- **🔄 Conversor de Formatos**: Convierte cualquier archivo a MP4 (H.264/H.265), WebM, MOV, MKV, AVI, GIF, WebP animado, MP3, WAV, M4A, FLAC, OGG, PNG, JPG, WebP, AVIF, BMP o TIFF. Exportación del proyecto también en MOV y MKV.
-- **🪟 Ejecutable para Windows (`KidCut.exe`)**: Aplicación de escritorio nativa de 127 KB con icono arcade y servidor local integrado.
+### 🎬 Editor de Video Multicanal
+- **Estética Retro 8-Bits** con 10 temas de interfaz (`Arcade Gold`, `Cyberpunk`, `Game Boy`, `Vaporwave`, `NES`, `Matrix`, `Dracula`, `Amber CRT`, `Genesis`, `Bubblegum`) y toggle CRT/Scanlines.
+- **100 Efectos y Filtros** organizados en 7 categorías: Paletas Retro, CRT & Pantallas, Pixelación & Mosaico, Color & Cine, Óptica & Lentes, Atmósfera & Luz y HUDs & Overlays.
+- **Edición Multicanal** con pistas de video (`V1`, `V2`...) y audio (`A1`, `A2`...), corte rápido (`Ctrl+B`), duplicación (`Ctrl+D`), superposición en `V2`, deshacer/rehacer, snapping magnético y manipulación directa en el lienzo.
+- **Ecualizador de 5 Bandas por Clip**: `60 Hz · 250 Hz · 1 kHz · 4 kHz · 12 kHz` (±12 dB) con 7 presets (`Plano`, `Voz clara`, `Podcast / locución`, `Más graves`, `Brillo`, `Música (V)`, `Teléfono`).
+- **Exportación HD y Conversor de 19 Formatos**: MP4 (H.264/H.265), WebM (VP9), MOV, MKV, AVI, GIF animado, WebP animado, MP3, WAV, M4A, FLAC, OGG, PNG, JPG, WebP, AVIF, BMP y TIFF.
+- **Autoguardado y Restauración de Sesión** (`localStorage`), notificaciones Toast retro y guía de atajos (`?` / `Esc`).
+- **Indicador nativo en vivo** en la cabecera: `RUST · <RAM> MB · FF:OK · IA:OK`.
+
+### 🔴 Barra Flotante Nativa de Grabación (Win32)
+- Visible en la **barra de tareas** y en la **bandeja del sistema** (con icono `icon.ico` y menú contextual), oculta automáticamente de sus propias grabaciones (`WDA_EXCLUDEFROMCAPTURE`).
+- **Permanece activa** aunque cierres la ventana del editor KidCut.
+- **Botones con icono + etiqueta y estado verde (ON) / rojo (OFF) con LED**:
+  - `● / ■ REC / STOP` — Grabación de pantalla (`ddagrab` / `gdigrab`, encoder GPU `NVENC`/`AMF`/`QSV` o `libx264`) con **audio del sistema (WASAPI loopback)** y **micrófono (WASAPI)** por separado y mejora de voz FFT automática.
+  - `⊞ ZONA` — Selector visual arrastrable de región en pantalla (alterna activar/limpiar).
+  - `📷 CAM` — Incluye la cámara web PiP al grabar.
+  - `🎨 FOND` — Abre la **burbuja flotante transparente de cámara** (sin necesidad de abrir el editor).
+  - `🎙 VOZ` — Abre el widget en vivo de **KidNoez**.
+  - `📸 FOTO` — Captura de pantalla PNG en `Videos\KidCut_Grabaciones`.
+  - `📁 VER` — Abre la carpeta de grabaciones.
+  - `✂ EDIT` — Abre el editor KidCut.
+  - `✖ OCUL` — Oculta la barra en la bandeja.
+- **Barra de estado en vivo con contador `MM:SS` / `HH:MM:SS`** durante la grabación e indicador de lo que está haciendo cada botón.
+
+### 📹 Burbuja de Cámara Transparente & Estudio (Sin CRT)
+- **Burbuja flotante sin bordes, transparente y siempre encima** (`320×320`, arrastrable, recorte centrado `cover` sin deformación).
+- Al pasar el ratón aparecen **`⚙`** (abre el estudio de configuración) y **`✖`** (cierra la burbuja).
+- **Segmentación de fondo en tiempo real 100 % offline** usando `selfie_segmentation.onnx` sobre `onnxruntime-web/wasm` (sin CDN ni servidores externos).
+- **50 fondos virtuales / wallpapers dentro del área enmarcada**: `Real`, `Transparente` (solo tu silueta flotando), `Blur Suave / Medio / Fuerte`, estudios, oficinas, synthwave, vaporwave, cyber city, tokyo night, galaxia, aurora, matrix, arcade, océano, bosque, sakura, fuego, volcán y más.
+- **90 estilos de borde/marco personalizables** (neones, degradados, brochazos, acuarela, tinta, puntos, spray, japonés/`kintsugi`/`torii-red`/`seigaiha`/`bamboo`/`shoji`/`zen-circle`, tech/`circuit-board`/`glitch-rgb`...) que siguen exactamente el perímetro de las **10 formas** sin desbordes.
+- **Controles tipo Studio**: Color Marco 1 y 2, Grosor (`0–16 px`), Esquinas/Marco (`0–50 %`), Ángulo (`-45°` a `+45°`), Brillo y Contraste (`50–150 %`), Tamaño (`30–100 %`), Pos X/Y, Espejo y 8 filtros de color.
+
+### 🎙️ KidNoez (Mejora de Voz en Vivo)
+- Widget independiente ([voz/KidNoez.exe](voz/KidNoez.exe)) que permanece activo en bandeja/barra de tareas incluso con KidCut cerrado:
+  - Captura WASAPI en vivo, supresión espectral de ruido, anti-acople dinámico, modo ASMR, EQ de 5 bandas, puerta, compresor, limitador y memoria compartida `KidNoez.Voice`.
+- También incluye el CLI en Rust (`kidcut-rs/src/bin/kidnoez.rs`) para inspección y análisis FFT de archivos WAV (`--status`, `--show-presets`, `--preset <id>`, `--analyze <wav>`).
 
 ---
 
 ## 🚀 Inicio Rápido
 
-### Opción 1: Ejecutable de Windows (Recomendado)
-Haz doble clic directamente sobre **`KidCut.exe`** en la carpeta raíz para abrir la aplicación de escritorio.
+### Opción 1: Ejecutable de Escritorio (Recomendado)
+Haz doble clic en **`KidCut Studio`** en el Escritorio o directamente en **`KidCut.exe`**.
 
 ### Opción 2: Lanzador por Lotes
 Haz doble clic en **`Launch-KidCut.bat`**.
 
-### Opción 3: Desarrollo Web (Node.js)
+### Opción 3: Compilar desde Código Fuente
 ```bash
-# Instalar dependencias
-npm install
+# Instalar dependencias web
+npm.cmd install
 
-# Iniciar servidor de desarrollo
-npm run dev
+# Desarrollo frontend (Vite)
+npm.cmd run dev
 
-# Compilar para producción
-npm run build
+# Ejecutar pruebas del backend Rust
+cd kidcut-rs && cargo test
+
+# Compilar app de escritorio Tauri v2 (release)
+cd src-tauri && cargo build --release
+
+# Empaquetar versión portable completa (dist + Rust + KidNoez + ZIP)
+powershell -ExecutionPolicy Bypass -File .\package.ps1
 ```
 
 ---
 
 ## 📁 Estructura del Proyecto
 
-```
-kidcut/
-├── KidCut.exe              # Ejecutable nativo autónomo de Windows (127 KB)
-├── Launch-KidCut.bat        # Lanzador batch de Windows
-├── Program.cs              # Código fuente C# del ejecutable de escritorio
-├── icon.ico / icon.png     # Icono oficial pixel art
-├── public/                 # Recursos gráficos y logo
-│   └── logo.png
-├── src/
+```text
+ScreenCap/
+├── KidCut.exe                     # App de escritorio Tauri v2 + Rust (14.2 MB)
+├── Launch-KidCut.bat              # Lanzador rápido de Windows
+├── package.ps1                    # Empaquetador de producción (Vite + Rust + ZIP)
+├── icon.ico                       # Icono oficial pixel art
+├── kidcut-rs/                     # Backend nativo en Rust
+│   ├── Cargo.toml
+│   ├── src/
+│   │   ├── camera.rs              # Filtros PiP de webcam para FFmpeg
+│   │   ├── config.rs              # Rutas, kidcut_camera.json y logs
+│   │   ├── dto.rs                 # Contratos REST tipados (serde)
+│   │   ├── ffmpeg.rs              # Motor FFmpeg multipista y progreso en vivo
+│   │   ├── kidnoez.rs             # Config KidNoez.ini, presets EQ y dispositivos DirectShow
+│   │   ├── launcher.rs            # Lanzador de ventanas y Explorador
+│   │   ├── media_tools.rs         # Conversor de 19 formatos y ffprobe
+│   │   ├── overlay.rs             # Barra flotante Win32 (iconos LED, timer, bandeja)
+│   │   ├── recorder.rs            # Grabador ddagrab/gdigrab + región + recuperación
+│   │   ├── region_picker.rs       # Selector visual de zona a pantalla completa
+│   │   ├── security.rs            # Protección path traversal y sanitización
+│   │   ├── segmenter.rs           # Estado ONNX y validación de 90 bordes / 10 formas
+│   │   ├── server.rs              # Servidor Axum REST + HTTP Range + MIME .mjs/.wasm
+│   │   ├── take_manifest.rs       # Manifiestos de toma y mezcla/recuperación
+│   │   ├── voice_dsp.rs           # FFT 8192 pts, filtros notch y EQ biquad 5 bandas
+│   │   ├── wasapi_capture.rs      # Captura nativa WASAPI loopback + micrófono (WAV)
+│   │   └── bin/kidnoez.rs         # CLI Rust de KidNoez
+│   └── tests/api_and_dsp.rs       # Suite de pruebas (17/17 pasando)
+├── src-tauri/                     # Shell de escritorio Tauri v2 (WebView2)
+│   ├── tauri.conf.json
+│   └── src/main.rs                # Ventana principal, burbuja transparente y estudio
+├── src/                           # Frontend web (Vite + Vanilla JS)
 │   ├── engine/
-│   │   ├── AudioEngine.js        # Mezclador Web Audio y sintetizador chiptune
-│   │   ├── Compositor.js         # Motor de composición sobre canvas
-│   │   ├── EffectsDatabase.js    # Catálogo estructurado de 100 efectos
-│   │   ├── EffectsEngine.js      # Algoritmos y shaders de 100 efectos
-│   │   ├── Exporter.js           # Exportador determinista HD
-│   │   ├── GifEncoder.js         # Codificador GIF89a LZW puro
-│   │   ├── TimelineEngine.js     # Gestión de estado multicanal y playback
-│   │   ├── TransitionsEngine.js  # Transiciones retro 8-bit
-│   │   └── types.js              # Modelos y constantes
-│   ├── ui/
-│   │   ├── AssetLibrary.js       # Panel de medios, 100 efectos, texto y stickers
-│   │   ├── ExportModal.js        # Ventana retro de exportación
-│   │   ├── HeaderBar.js          # Barra superior y aspect ratio
-│   │   ├── InspectorView.js      # Inspector de propiedades y filtros
-│   │   ├── PreviewCanvas.js      # Lienzo con manipulación interactiva
-│   │   ├── SplashScreen.js       # Pantalla de carga arcade
-│   │   └── TimelineView.js       # Línea de tiempo multicanal interactiva
-│   ├── main.js                   # Inicializador general
-│   └── style.css                 # Sistema de diseño retro 8-bit
-├── index.html
-└── package.json
+│   │   ├── AudioEngine.js         # Mezclador Web Audio, EQ 5 bandas y SFX chiptune
+│   │   ├── CameraStyles.js        # 50 fondos virtuales, 90 marcos y 10 formas
+│   │   ├── PersonSegmenter.js     # Segmentación IA offline (onnxruntime-web/wasm)
+│   │   ├── Compositor.js          # Motor de composición en canvas
+│   │   ├── EffectsDatabase.js     # Catálogo de 100 efectos y transiciones
+│   │   ├── EffectsEngine.js       # Implementación de efectos retro
+│   │   ├── Exporter.js            # Exportación determinista
+│   │   ├── GifEncoder.js          # Codificador GIF89a LZW
+│   │   ├── NativeBridge.js        # Puente HTTP con el backend Rust
+│   │   └── TimelineEngine.js      # Estado multicanal y reproducción
+│   └── ui/
+│       ├── AssetLibrary.js        # Medios, barra de grabación rápida y efectos
+│       ├── AutoSave.js            # Autoguardado y restauración de sesión
+│       ├── CameraBubble.js        # Burbuja flotante transparente
+│       ├── CameraKidNoezModal.js  # Cámara Studio (sin CRT) y panel KidNoez/EQ
+│       ├── ConvertModal.js        # Conversor de 19 formatos
+│       ├── ExportModal.js         # Exportación HD
+│       ├── HeaderBar.js           # Barra superior, temas y badge RUST/RAM
+│       ├── InspectorView.js       # Inspector de propiedades y EQ
+│       ├── PreviewCanvas.js       # Lienzo interactivo
+│       ├── ShortcutsModal.js      # Guía de atajos (?)
+│       ├── TimelineView.js        # Timeline multicanal
+│       ├── Toast.js               # Notificaciones retro
+│       └── VoiceRecorder.js       # Grabador de voz en el editor
+├── voz/                           # Widget en vivo independiente KidNoez
+│   ├── KidNoez.cs / KidNoez.exe
+│   └── build.ps1
+├── public/                        # Logo, icono, modelo ONNX y WASM offline
+├── runtime/                       # ONNX Runtime y modelo de segmentación
+└── release/                       # Carpeta portable y ZIP Windows
 ```
 
 ---
 
+## 🔧 Requisitos del Sistema
+- **Windows 10 / 11 (64-bit)** con **WebView2 Runtime** (incluido en Windows).
+- **FFmpeg / FFprobe** instalados (detectados automáticamente en carpeta local, WinGet o `PATH`).
+- Sin necesidad de .NET Framework extra, Node.js ni Electron para ejecutar el paquete portable.
+
+---
+
 ## 📜 Licencia
-MIT License - Creado con ❤️ para creadores retro y amantes del Pixel Art.
+MIT License — KidCut Studios.
