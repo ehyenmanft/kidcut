@@ -76,7 +76,25 @@ struct OverlayContext {
     status_label: windows_sys::Win32::Foundation::HWND,
     cam_enabled: std::sync::atomic::AtomicBool,
     voz_enabled: std::sync::atomic::AtomicBool,
+    rec_start: std::sync::Mutex<Option<std::time::Instant>>,
 }
+
+#[cfg(windows)]
+fn format_elapsed(secs: u64) -> String {
+    let h = secs / 3600;
+    let m = (secs % 3600) / 60;
+    let s = secs % 60;
+    if h > 0 {
+        format!("{:02}:{:02}:{:02}", h, m, s)
+    } else {
+        format!("{:02}:{:02}", m, s)
+    }
+}
+
+#[cfg(windows)]
+const ID_TIMER_REC: usize = 3001;
+#[cfg(windows)]
+const WM_TIMER: u32 = 0x0113;
 
 #[cfg(windows)]
 const ID_BTN_REC: usize = 1001;
@@ -172,13 +190,13 @@ fn run_overlay_loop(
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
         DispatchMessageW, GetCursorPos, GetMessageW, GetSystemMetrics, GetWindowLongPtrW,
         IsWindowVisible, LoadCursorW, LoadIconW, LoadImageW, PostQuitMessage, RegisterClassW,
-        SendMessageW, SetForegroundWindow, SetWindowDisplayAffinity, SetWindowLongPtrW,
-        SetWindowTextW, ShowWindow, TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW,
-        GWLP_USERDATA, HTCAPTION, IDC_ARROW, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTSIZE,
-        LR_LOADFROMFILE, MF_SEPARATOR, MF_STRING, MSG, SM_CXSCREEN, SW_HIDE, SW_SHOW,
-        TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_NCHITTEST,
-        WM_RBUTTONUP, WM_SETICON, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW, WS_EX_TOPMOST, WS_POPUP,
-        WS_VISIBLE,
+        SendMessageW, SetForegroundWindow, SetTimer, SetWindowDisplayAffinity, SetWindowLongPtrW,
+        SetWindowTextW, ShowWindow, KillTimer, TrackPopupMenu, TranslateMessage, CS_HREDRAW,
+        CS_VREDRAW, GWLP_USERDATA, HTCAPTION, IDC_ARROW, IDI_APPLICATION, IMAGE_ICON,
+        LR_DEFAULTSIZE, LR_LOADFROMFILE, MF_SEPARATOR, MF_STRING, MSG, SM_CXSCREEN, SW_HIDE,
+        SW_SHOW, TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP,
+        WM_NCHITTEST, WM_RBUTTONUP, WM_SETICON, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW,
+        WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
     };
     const ICON_SMALL: usize = 0;
     const ICON_BIG: usize = 1;
@@ -391,6 +409,42 @@ fn run_overlay_loop(
                 SetTextColor(hdc, 0x0000D2FF); // arcade gold BGR
                 CreateSolidBrush(COL_BAR_BG) as LRESULT
             }
+            WM_TIMER => {
+                if wparam == ID_TIMER_REC {
+                    let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut OverlayContext;
+                    if !ptr.is_null() {
+                        let ctx = &*ptr;
+                        if ctx.recorder.status().0 {
+                            let elapsed = ctx
+                                .rec_start
+                                .lock()
+                                .ok()
+                                .and_then(|g| g.map(|t| t.elapsed().as_secs()))
+                                .unwrap_or(0);
+                            let cam_txt = if ctx.cam_enabled.load(std::sync::atomic::Ordering::Relaxed) {
+                                " + camara"
+                            } else {
+                                ""
+                            };
+                            set_status(
+                                ctx,
+                                &format!(
+                                    "● REC {} — Grabando (30 FPS + audio + voz{})",
+                                    format_elapsed(elapsed),
+                                    cam_txt
+                                ),
+                            );
+                        } else {
+                            KillTimer(hwnd, ID_TIMER_REC);
+                            if let Ok(mut g) = ctx.rec_start.lock() {
+                                *g = None;
+                            }
+                            InvalidateRect(ctx.btn_rec, std::ptr::null(), 1);
+                        }
+                    }
+                }
+                0
+            }
             WM_COMMAND => {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut OverlayContext;
                 if !ptr.is_null() {
@@ -400,8 +454,21 @@ fn run_overlay_loop(
                         ID_BTN_REC => {
                             let (is_rec, _, _, _) = ctx.recorder.status();
                             if is_rec {
+                                let elapsed = ctx
+                                    .rec_start
+                                    .lock()
+                                    .ok()
+                                    .and_then(|mut g| g.take().map(|t| t.elapsed().as_secs()))
+                                    .unwrap_or(0);
+                                KillTimer(hwnd, ID_TIMER_REC);
                                 ctx.recorder.stop();
-                                set_status(ctx, "Detenido: guardando y mezclando video MP4...");
+                                set_status(
+                                    ctx,
+                                    &format!(
+                                        "■ Detenido ({}) — guardando y mezclando MP4...",
+                                        format_elapsed(elapsed)
+                                    ),
+                                );
                             } else {
                                 let use_cam = ctx.cam_enabled.load(std::sync::atomic::Ordering::Relaxed);
                                 match ctx
@@ -409,8 +476,15 @@ fn run_overlay_loop(
                                     .start_with_options(&ctx.ffmpeg, 30, true, true, use_cam, true)
                                 {
                                     Ok(()) => {
+                                        if let Ok(mut g) = ctx.rec_start.lock() {
+                                            *g = Some(std::time::Instant::now());
+                                        }
+                                        SetTimer(hwnd, ID_TIMER_REC, 500, None);
                                         let cam_txt = if use_cam { " + camara" } else { "" };
-                                        set_status(ctx, &format!("Grabando pantalla (30 FPS + audio + voz{})...", cam_txt));
+                                        set_status(
+                                            ctx,
+                                            &format!("● REC 00:00 — Grabando (30 FPS + audio + voz{})", cam_txt),
+                                        );
                                     }
                                     Err(e) => {
                                         set_status(ctx, &format!("Error al grabar: {}", e));
@@ -676,6 +750,7 @@ fn run_overlay_loop(
             status_label,
             cam_enabled: std::sync::atomic::AtomicBool::new(false),
             voz_enabled: std::sync::atomic::AtomicBool::new(voz_initial_on),
+            rec_start: std::sync::Mutex::new(None),
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(ctx) as isize);
 
