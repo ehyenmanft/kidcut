@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   
-  <script type="module" crossorigin src="/assets/index-D2r1Jvyj.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-Crz7TjZe.css">
+  <script type="module" crossorigin src="/assets/index-BdD0lNoH.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BeDigvdM.css">
 </head>
 <body class="pixel-theme crt-active">
   <!-- CRT Monitor Scanline Overlay -->
@@ -89,17 +89,19 @@
           </select>
         </div>
 
-        <button id="btn-undo" class="pixel-btn btn-sm btn-undo" title="Deshacer última acción (Ctrl+Z)" disabled>
-          ↩ DESHACER
-        </button>
-        <button id="btn-redo" class="pixel-btn btn-sm btn-redo" title="Rehacer acción (Ctrl+Y / Ctrl+Shift+Z)" disabled>
-          ↪ REHACER
-        </button>
+        <span id="native-status-badge" class="native-status-badge" title="Estado del backend nativo Rust y consumo de RAM">RUST · -- MB</span>
+
         <button id="btn-toggle-crt" class="pixel-btn btn-sm btn-crt active" title="Alternar efecto CRT / Scanlines">
           📺 CRT: ON
         </button>
         <button id="btn-sfx-toggle" class="pixel-btn btn-sm btn-sound" title="Sonidos Chiptune de Interfaz">
           🔊 SFX: ON
+        </button>
+        <button id="btn-shortcuts-modal" class="pixel-btn btn-sm" title="Atajos de teclado (?)">
+          ⌨️ ?
+        </button>
+        <button id="btn-camera-kidnoez-modal" class="pixel-btn btn-sm" title="Estilo de cámara y ecualizador KidNoez">
+          🎛️ CAM/VOZ
         </button>
         <button id="btn-convert-modal" class="pixel-btn btn-sm" title="Convertir cualquier video, audio o imagen a otro formato">
           🔄 CONVERTIR
@@ -460,6 +462,106 @@
           <button id="btn-record-cancel" class="pixel-btn btn-secondary">CANCELAR</button>
           <button id="btn-record-insert" class="pixel-btn arcade-gold" disabled>💾 INSERTAR EN TIMELINE</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Camera Style & KidNoez Modal -->
+  <div id="camera-kidnoez-modal" class="modal-overlay hidden">
+    <div class="modal-box pixel-box" style="width: 580px;">
+      <div class="modal-header">
+        <span class="modal-title">🎛️ CÁMARA &amp; KIDNOEZ (EQ 5 BANDAS)</span>
+        <button id="btn-close-ck" class="modal-close-btn">✖</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="pixel-radio-group" style="margin-bottom: 10px;">
+          <button type="button" class="pixel-opt-btn ck-tab-btn active" data-cktab="camera">📹 CÁMARA &amp; MARCO</button>
+          <button type="button" class="pixel-opt-btn ck-tab-btn" data-cktab="kidnoez">🎙️ KIDNOEZ &amp; EQ</button>
+        </div>
+
+        <div id="ck-tab-camera">
+          <div id="ck-seg-status" class="ck-status-line">Comprobando IA ONNX...</div>
+          <div class="ck-grid">
+            <label>FORMA:
+              <select id="ck-cam-shape" class="prop-select"></select>
+            </label>
+            <label>BORDE:
+              <select id="ck-cam-border" class="prop-select"></select>
+            </label>
+            <label>FILTRO:
+              <select id="ck-cam-filter" class="prop-select"></select>
+            </label>
+            <label class="ck-check-label">
+              <input type="checkbox" id="ck-cam-mirror" /> ESPEJO (HORIZONTAL)
+            </label>
+            <label>TAMAÑO (<span id="ck-cam-size-val">40%</span>):
+              <input type="range" id="ck-cam-size" min="30" max="100" step="1" value="40" />
+            </label>
+            <label>POS X:
+              <input type="range" id="ck-cam-posx" min="0" max="1" step="0.01" value="0.85" />
+            </label>
+            <label>POS Y:
+              <input type="range" id="ck-cam-posy" min="0" max="1" step="0.01" value="0.80" />
+            </label>
+          </div>
+          <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+            <button type="button" id="btn-ck-save-cam" class="pixel-btn arcade-gold">GUARDAR ESTILO CÁMARA</button>
+          </div>
+        </div>
+
+        <div id="ck-tab-kidnoez" class="hidden">
+          <div style="display: flex; gap: 14px; margin-bottom: 8px;">
+            <label class="ck-check-label"><input type="checkbox" id="ck-kz-on" /> KIDNOEZ ACTIVO</label>
+            <label class="ck-check-label"><input type="checkbox" id="ck-kz-asmr" /> MODO ASMR</label>
+          </div>
+          <div class="export-setting-row">
+            <label>PRESETS DE EQ:</label>
+            <div id="ck-kz-presets" class="pixel-radio-group"></div>
+          </div>
+          <div class="export-setting-row">
+            <label>ECUALIZADOR 5 BANDAS (±12 dB):</label>
+            <div id="ck-kz-eq" class="eq-bands"></div>
+          </div>
+          <div class="export-setting-row">
+            <label>DISPOSITIVOS DETECTADOS:</label>
+            <div id="ck-devices-list" class="ck-devices-list"></div>
+          </div>
+          <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+            <button type="button" id="btn-ck-save-kz" class="pixel-btn arcade-gold">GUARDAR KIDNOEZ.INI</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-ck" class="pixel-btn btn-secondary">CERRAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" class="modal-overlay hidden">
+    <div class="modal-box pixel-box" style="width: 480px;">
+      <div class="modal-header">
+        <span class="modal-title">⌨️ ATAJOS DE TECLADO</span>
+        <button id="btn-close-shortcuts" class="modal-close-btn">✖</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcuts-grid">
+          <div class="shortcut-row"><kbd>Espacio</kbd><span>Reproducir / Pausar</span></div>
+          <div class="shortcut-row"><kbd>Ctrl + B</kbd><span>Dividir / Cortar clip en cabezal</span></div>
+          <div class="shortcut-row"><kbd>Ctrl + Z</kbd><span>Deshacer última acción</span></div>
+          <div class="shortcut-row"><kbd>Ctrl + Y</kbd><span>Rehacer acción</span></div>
+          <div class="shortcut-row"><kbd>Ctrl + D</kbd><span>Duplicar clip seleccionado</span></div>
+          <div class="shortcut-row"><kbd>Supr</kbd><span>Eliminar clip seleccionado</span></div>
+          <div class="shortcut-row"><kbd>Home</kbd><span>Ir al inicio de la línea de tiempo</span></div>
+          <div class="shortcut-row"><kbd>J / L</kbd><span>Fotograma anterior / siguiente</span></div>
+          <div class="shortcut-row"><kbd>?</kbd><span>Abrir esta guía de atajos</span></div>
+          <div class="shortcut-row"><kbd>Esc</kbd><span>Cerrar ventana activa</span></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-shortcuts" class="pixel-btn btn-secondary">CERRAR</button>
       </div>
     </div>
   </div>

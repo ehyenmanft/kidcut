@@ -4,6 +4,7 @@
  */
 
 import { audioEngine } from '../engine/AudioEngine.js';
+import { showToast } from './Toast.js';
 
 export function setupTimelineView(timelineEngine) {
   const headersContainer = document.getElementById('timeline-track-headers');
@@ -137,7 +138,7 @@ export function setupTimelineView(timelineEngine) {
   document.getElementById('btn-tool-split').addEventListener('click', () => {
     const success = timelineEngine.splitSelectedClip();
     if (!success) {
-      alert('Coloca el cabezal rojo dentro de un clip seleccionado para dividirlo.');
+      showToast('Coloca el cabezal rojo dentro de un clip seleccionado para dividirlo.', 'warn');
     }
   });
 
@@ -162,7 +163,7 @@ export function setupTimelineView(timelineEngine) {
     btnExtractAudio.addEventListener('click', () => {
       const clip = timelineEngine.getSelectedClip();
       if (!clip || clip.type !== 'video' || !clip.audioBuffer) {
-        alert('Selecciona un clip de video que contenga audio para extraer su pista.');
+        showToast('Selecciona un clip de video que contenga audio para extraer su pista.', 'warn');
         return;
       }
       timelineEngine.extractAudioFromClip(clip.id);
@@ -174,7 +175,7 @@ export function setupTimelineView(timelineEngine) {
     btnOverlay.addEventListener('click', () => {
       const selected = timelineEngine.getSelectedClip();
       if (!selected) {
-        alert('Selecciona un clip en la línea de tiempo para superponerlo en paralelo en la pista V2.');
+        showToast('Selecciona un clip en la línea de tiempo para superponerlo en paralelo en la pista V2.', 'warn');
         return;
       }
       if (selected.type === 'audio') {

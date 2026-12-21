@@ -14,12 +14,17 @@ import { setupInspectorView } from './ui/InspectorView.js';
 import { setupExportModal } from './ui/ExportModal.js';
 import { setupVoiceRecorder } from './ui/VoiceRecorder.js';
 import { setupConvertModal } from './ui/ConvertModal.js';
+import { setupCameraKidNoezModal } from './ui/CameraKidNoezModal.js';
+import { setupShortcutsModal } from './ui/ShortcutsModal.js';
+import { setupAutoSave } from './ui/AutoSave.js';
 
 window.addEventListener('DOMContentLoaded', async () => {
   // 1. Setup Preview & Controllers
   const preview = setupPreviewCanvas(timelineEngine);
   const exportModal = setupExportModal(timelineEngine);
   setupConvertModal();
+  setupCameraKidNoezModal();
+  setupShortcutsModal();
   setupHeaderBar(timelineEngine, () => exportModal.open());
   setupAssetLibrary(timelineEngine);
   setupTimelineView(timelineEngine);
@@ -28,6 +33,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   // 2. Load Demo Starter Project (Instant arcade playground)
   await loadDemoProject();
+  setupAutoSave(timelineEngine);
 
   // 3. Initialize Retro Splash Screen
   setupSplashScreen(() => {

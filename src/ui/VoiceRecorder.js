@@ -5,6 +5,7 @@
  */
 
 import { audioEngine } from '../engine/AudioEngine.js';
+import { showToast } from './Toast.js';
 
 export function setupVoiceRecorder(timelineEngine) {
   const modal = document.getElementById('voice-recorder-modal');
@@ -87,7 +88,7 @@ export function setupVoiceRecorder(timelineEngine) {
     } catch (err) {
       console.error('Error accediendo al micrófono:', err);
       statusMsg.textContent = '⚠️ ACCESO DENEGADO O NO HAY MICRÓFONO DISPONIBLE';
-      alert('No se pudo acceder al micrófono. Asegúrate de permitir el acceso en el navegador.');
+      showToast('No se pudo acceder al micrófono. Permite el acceso en el navegador.', 'error');
     }
   }
 

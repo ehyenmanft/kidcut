@@ -4,6 +4,7 @@
 
 import { compositor } from '../engine/Compositor.js';
 import { audioEngine } from '../engine/AudioEngine.js';
+import { nativeFetch } from '../engine/NativeBridge.js';
 
 export function setupHeaderBar(timelineEngine, onOpenExport) {
   // Aspect Ratio buttons
@@ -108,5 +109,36 @@ export function setupHeaderBar(timelineEngine, onOpenExport) {
       localStorage.setItem('kidcut_ui_theme', selected);
       audioEngine.playPowerup();
     });
+  }
+
+  // Live Rust backend status & RAM usage badge
+  const statusBadge = document.getElementById('native-status-badge');
+  if (statusBadge) {
+    let segOk = null;
+    let ffOk = null;
+
+    const refreshStatus = async () => {
+      try {
+        if (segOk === null || ffOk === null) {
+          const pingRes = await nativeFetch('/api/ping');
+          const ping = await pingRes.json();
+          ffOk = !!ping.ffmpeg;
+          segOk = !!ping.segmenterAvailable;
+        }
+        const statsRes = await nativeFetch('/api/system/stats');
+        const stats = await statsRes.json();
+        const ram = stats.totalRamMb ?? 0;
+        statusBadge.textContent = `RUST · ${ram} MB · FF:${ffOk ? 'OK' : 'NO'} · IA:${segOk ? 'OK' : 'NO'}`;
+        statusBadge.classList.remove('offline');
+        statusBadge.classList.add('online');
+      } catch (_) {
+        statusBadge.textContent = 'RUST · OFFLINE';
+        statusBadge.classList.remove('online');
+        statusBadge.classList.add('offline');
+      }
+    };
+
+    refreshStatus();
+    setInterval(refreshStatus, 4000);
   }
 }

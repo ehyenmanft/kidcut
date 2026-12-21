@@ -17,6 +17,7 @@ import {
   TextAnimations 
 } from '../engine/EffectsDatabase.js';
 import { pickNativeFile, uploadMediaToDisk, getNativeApiBase, nativeFetch } from '../engine/NativeBridge.js';
+import { showToast } from './Toast.js';
 
 // Local store of imported media assets
 const importedAssets = [];
@@ -148,8 +149,23 @@ export function setupAssetLibrary(timelineEngine) {
         <span class="badge-count">${recordings.length}</span>
       </div>
       <div style="display: flex; gap: 4px; margin-bottom: 6px;">
-        <button type="button" id="btn-show-recorder" class="retro-btn" style="flex: 1; font-size: 7px; padding: 5px; color: #ff4466; border-color: #ff4466;" title="Muestra el widget flotante para grabar pantalla, audio del sistema y micrófono">🔴 WIDGET DE GRABACIÓN</button>
+        <button type="button" id="btn-show-recorder" class="retro-btn" style="flex: 1; font-size: 7px; padding: 5px; color: #ff4466; border-color: #ff4466;" title="Muestra el widget flotante para grabar pantalla, audio del sistema y micrófono">🔴 WIDGET FLOTANTE</button>
         <button type="button" id="btn-refresh-recs" class="retro-btn" style="font-size: 7px; padding: 5px;" title="Actualizar lista">⟳</button>
+      </div>
+      <div class="quick-rec-bar">
+        <div class="quick-rec-opts">
+          <label><input type="checkbox" id="qr-sys" checked /> SYS</label>
+          <label><input type="checkbox" id="qr-mic" checked /> MIC</label>
+          <label><input type="checkbox" id="qr-cam" /> CAM</label>
+          <label><input type="checkbox" id="qr-fft" checked /> FFT</label>
+          <select id="qr-fps" class="qr-fps-select"><option value="30">30FPS</option><option value="60">60FPS</option></select>
+        </div>
+        <div class="quick-rec-actions">
+          <button type="button" id="btn-qr-rec" class="retro-btn qr-rec-btn" title="Iniciar/Detener grabación">● REC</button>
+          <button type="button" id="btn-qr-shot" class="retro-btn" title="Captura PNG">📸</button>
+          <button type="button" id="btn-qr-recover" class="retro-btn" title="Recuperar tomas huérfanas">♻</button>
+          <button type="button" id="btn-qr-clear-region" class="retro-btn" title="Limpiar zona de recorte">⛶</button>
+        </div>
       </div>
       <div class="rec-list" id="rec-list"></div>
 
@@ -163,7 +179,73 @@ export function setupAssetLibrary(timelineEngine) {
     wrap.querySelector('#btn-refresh-recs').addEventListener('click', refreshRecordings);
     wrap.querySelector('#btn-show-recorder').addEventListener('click', async () => {
       const res = await nativeFetch('/api/overlay/show', { method: 'POST' }).catch(() => null);
-      if (!res || !res.ok) alert('Abre KidCut.exe para usar el widget de grabación de pantalla.');
+      if (!res || !res.ok) showToast('Abre KidCut.exe para usar la barra flotante.', 'warn');
+      else showToast('Barra flotante activada', 'ok');
+    });
+
+    const qrRecBtn = wrap.querySelector('#btn-qr-rec');
+    let qrRecording = false;
+    qrRecBtn.addEventListener('click', async () => {
+      if (!qrRecording) {
+        const sys = wrap.querySelector('#qr-sys').checked ? '1' : '0';
+        const mic = wrap.querySelector('#qr-mic').checked ? '1' : '0';
+        const cam = wrap.querySelector('#qr-cam').checked ? '1' : '0';
+        const fft = wrap.querySelector('#qr-fft').checked ? '1' : '0';
+        const fps = wrap.querySelector('#qr-fps').value;
+        try {
+          const res = await nativeFetch(`/api/record/start?sys=${sys}&mic=${mic}&cam=${cam}&enhance=${fft}&fps=${fps}`, { method: 'POST' });
+          const data = await res.json();
+          if (data.success) {
+            qrRecording = true;
+            qrRecBtn.textContent = '■ STOP';
+            qrRecBtn.classList.add('recording');
+            showToast(`Grabando (${fps} FPS)`, 'ok');
+          } else {
+            showToast(data.warning || 'No se pudo iniciar grabación', 'error');
+          }
+        } catch (_) {
+          showToast('Error conectando con el grabador', 'error');
+        }
+      } else {
+        await nativeFetch('/api/record/stop', { method: 'POST' }).catch(() => {});
+        qrRecording = false;
+        qrRecBtn.textContent = '● REC';
+        qrRecBtn.classList.remove('recording');
+        showToast('Grabación detenida, procesando...', 'info');
+        setTimeout(refreshRecordings, 1800);
+      }
+    });
+
+    wrap.querySelector('#btn-qr-shot').addEventListener('click', async () => {
+      try {
+        const res = await nativeFetch('/api/screenshot', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Captura PNG guardada', 'ok');
+          refreshRecordings();
+        } else {
+          showToast(data.error || 'Error tomando captura', 'error');
+        }
+      } catch (_) {
+        showToast('Error tomando captura', 'error');
+      }
+    });
+
+    wrap.querySelector('#btn-qr-recover').addEventListener('click', async () => {
+      try {
+        const res = await nativeFetch('/api/record/recover', { method: 'POST' });
+        const data = await res.json();
+        const count = (data.recovered || []).length;
+        showToast(count ? `${count} toma(s) recuperada(s)` : 'Sin tomas huérfanas', count ? 'ok' : 'info');
+        if (count) refreshRecordings();
+      } catch (_) {
+        showToast('Error recuperando tomas', 'error');
+      }
+    });
+
+    wrap.querySelector('#btn-qr-clear-region').addEventListener('click', async () => {
+      await nativeFetch('/api/record/region', { method: 'DELETE' }).catch(() => {});
+      showToast('Zona de grabación restablecida (pantalla completa)', 'info');
     });
 
     const dropzone = wrap.querySelector('#media-dropzone');
@@ -873,7 +955,7 @@ export function setupAssetLibrary(timelineEngine) {
           timelineEngine.notify('clipupdated', { clip: selected });
           audioEngine.playCoin();
         } else {
-          alert(`Selecciona un clip de audio o video en la línea de tiempo para asignarle el efecto "${fx.label}".`);
+          showToast(`Selecciona un clip de audio o video en la línea de tiempo para asignarle el efecto "${fx.label}".`, 'warn');
           audioEngine.playBeep(520, 'triangle', 0.08);
         }
       });
@@ -1068,7 +1150,7 @@ export function setupAssetLibrary(timelineEngine) {
           timelineEngine.notify('clipupdated', { clip: selected });
           audioEngine.playCoin();
         } else {
-          alert(`Selecciona un clip en la línea de tiempo para asignarle la transición "${t.name}".`);
+          showToast(`Selecciona un clip en la línea de tiempo para asignarle la transición "${t.name}".`, 'warn');
           audioEngine.playBeep(440, 'triangle', 0.08);
         }
       });
