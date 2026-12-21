@@ -168,13 +168,16 @@ fn run_overlay_loop(
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
         DispatchMessageW, GetCursorPos, GetMessageW, GetSystemMetrics, GetWindowLongPtrW,
-        IsWindowVisible, LoadCursorW, LoadIconW, PostQuitMessage, RegisterClassW,
-        SetForegroundWindow, SetWindowDisplayAffinity, SetWindowLongPtrW, ShowWindow,
-        TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW, GWLP_USERDATA, HTCAPTION,
-        IDC_ARROW, IDI_APPLICATION, MF_SEPARATOR, MF_STRING, MSG, SM_CXSCREEN, SW_HIDE, SW_SHOW,
-        TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_NCHITTEST,
-        WM_RBUTTONUP, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+        IsWindowVisible, LoadCursorW, LoadIconW, LoadImageW, PostQuitMessage, RegisterClassW,
+        SendMessageW, SetForegroundWindow, SetWindowDisplayAffinity, SetWindowLongPtrW,
+        ShowWindow, TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW, GWLP_USERDATA,
+        HTCAPTION, IDC_ARROW, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTSIZE, LR_LOADFROMFILE,
+        MF_SEPARATOR, MF_STRING, MSG, SM_CXSCREEN, SW_HIDE, SW_SHOW, TPM_BOTTOMALIGN,
+        TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_NCHITTEST, WM_RBUTTONUP,
+        WM_SETICON, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
     };
+    const ICON_SMALL: usize = 0;
+    const ICON_BIG: usize = 1;
 
     unsafe fn add_tray_icon(hwnd: HWND, hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON) {
         let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
@@ -461,13 +464,41 @@ fn run_overlay_loop(
         let cls_name = to_wide("KidCutRecorderOverlay");
         let bg_brush = CreateSolidBrush(COL_BAR_BG);
 
+        // Load KidCut icon: prefer icon.ico next to the executable, then embedded resource, then default
+        let ico_path = paths.base_dir.join("icon.ico");
+        let app_icon = {
+            let from_file = if ico_path.is_file() {
+                let wide_ico = to_wide(&ico_path.display().to_string());
+                LoadImageW(
+                    std::ptr::null_mut(),
+                    wide_ico.as_ptr(),
+                    IMAGE_ICON,
+                    0,
+                    0,
+                    LR_LOADFROMFILE | LR_DEFAULTSIZE,
+                )
+            } else {
+                std::ptr::null_mut()
+            };
+            if !from_file.is_null() {
+                from_file
+            } else {
+                let custom = LoadIconW(hinstance, 1usize as *const u16);
+                if !custom.is_null() {
+                    custom
+                } else {
+                    LoadIconW(std::ptr::null_mut(), IDI_APPLICATION)
+                }
+            }
+        };
+
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
             lpfnWndProc: Some(wnd_proc),
             cbClsExtra: 0,
             cbWndExtra: 0,
             hInstance: hinstance,
-            hIcon: std::ptr::null_mut(),
+            hIcon: app_icon,
             hCursor: LoadCursorW(std::ptr::null_mut(), IDC_ARROW),
             hbrBackground: bg_brush,
             lpszMenuName: std::ptr::null(),
@@ -550,16 +581,10 @@ fn run_overlay_loop(
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(ctx) as isize);
 
-        // Register system tray icon (uses embedded icon resource 1)
-        let tray_icon = {
-            let custom = LoadIconW(hinstance, 1usize as *const u16);
-            if custom.is_null() {
-                LoadIconW(std::ptr::null_mut(), IDI_APPLICATION)
-            } else {
-                custom
-            }
-        };
-        add_tray_icon(hwnd, tray_icon);
+        // Apply KidCut icon to both taskbar (ICON_BIG/ICON_SMALL) and system tray
+        SendMessageW(hwnd, WM_SETICON, ICON_BIG, app_icon as isize);
+        SendMessageW(hwnd, WM_SETICON, ICON_SMALL, app_icon as isize);
+        add_tray_icon(hwnd, app_icon);
 
         ShowWindow(hwnd, SW_SHOW);
 
