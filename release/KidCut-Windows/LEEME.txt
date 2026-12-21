@@ -1,17 +1,16 @@
-====================================================================
-           ★ KIDCUT - 8-BIT RETRO PIXEL VIDEO STUDIO ★
+﻿====================================================================
+     * KIDCUT - 8-BIT RETRO PIXEL VIDEO STUDIO (RUST EDITION) *
 ====================================================================
 
 COMO EJECUTAR:
 1. Haz doble clic sobre 'KidCut.exe'.
-2. Se abrira automaticamente la ventana de control arcade y tu navegador
-   en modo aplicacion de pantalla completa.
-3. Puedes hacer clic en el boton para crear un acceso directo en tu Escritorio.
-4. Al minimizar la ventana de control, KidCut permanece activo en la bandeja.
+2. Se abrira automaticamente la barra flotante de grabacion y el
+   editor en tu navegador en modo aplicacion.
+3. Incluye 'KidNoez.exe' (CLI de EQ de 5 bandas y analisis de voz).
 
 REQUISITOS DEL SISTEMA:
-- Windows 7, 8, 10 o 11 (64-bit)
-- No requiere instalar Node.js ni Electron.
+- Windows 10 u 11 (64-bit)
+- No requiere .NET Framework, Node.js ni Electron.
 - No requiere permisos de Administrador.
 
 ====================================================================

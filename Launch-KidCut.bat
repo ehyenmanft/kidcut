@@ -1,19 +1,9 @@
 @echo off
-title KidCut - 8-Bit Pixel Video Studio
-echo ===================================================
-echo   KIDCUT - 8-BIT RETRO PIXEL VIDEO STUDIO
-echo   Iniciando KidCut en tu equipo Windows...
-echo ===================================================
+title KidCut - 8-Bit Pixel Video Studio (Rust Edition)
 cd /d "%~dp0"
-
-echo [1/2] Verificando dependencias...
-if not exist node_modules (
-    echo Instalando modulos necesarios...
-    call npm install
+if exist "KidCut.exe" (
+    start "" "KidCut.exe"
+) else (
+    echo [ERROR] No se encontro KidCut.exe. Ejecuta package.ps1 para compilar.
+    pause
 )
-
-echo [2/2] Lanzando KidCut Studio...
-start http://localhost:5173
-call npm run dev -- --host
-
-pause

@@ -41,3 +41,6 @@ release/KidCut-Windows/dist/kidcut_port.json
 kidcut_camera.json
 kidcut_camera_plate.png
 voz/KidNoez.ini
+
+# Rust build artifacts
+kidcut-rs/target/

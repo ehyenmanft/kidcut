@@ -1,6 +1,6 @@
-# KidCut Windows Packaging Script
+# KidCut Windows Packaging Script (Rust Native Edition)
 Write-Host "==================================================" -ForegroundColor Yellow
-Write-Host "  KIDCUT - EMPAQUETADOR DE PRODUCCION WINDOWS" -ForegroundColor Cyan
+Write-Host "  KIDCUT - EMPAQUETADOR DE PRODUCCION WINDOWS (RUST)" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Yellow
 
 $baseDir = $PSScriptRoot
@@ -14,13 +14,14 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# 2. Compilar KidCut.exe con csc.exe
-Write-Host "`n[2/4] Compilando ejecutable nativo KidCut.exe..." -ForegroundColor Green
-$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$netstandard = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\netstandard.dll"
-& $csc /target:winexe /win32icon:icon.ico /r:System.Web.Extensions.dll /r:runtime\Microsoft.ML.OnnxRuntime.dll /r:runtime\System.Memory.dll /r:$netstandard /out:KidCut.exe Program.cs
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Fallo la compilacion de KidCut.exe."
+# 2. Compilar binarios nativos Rust (kidcut.exe + kidnoez.exe)
+Write-Host "`n[2/4] Compilando binarios nativos Rust (release)..." -ForegroundColor Green
+Push-Location (Join-Path $baseDir "kidcut-rs")
+& cargo build --release
+$cargoExit = $LASTEXITCODE
+Pop-Location
+if ($cargoExit -ne 0) {
+    Write-Error "Fallo la compilacion de Rust."
     exit 1
 }
 
@@ -32,29 +33,29 @@ if (Test-Path $releaseDir) {
 }
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
 
-# Copiar ejecutable y recursos necesarios
-Copy-Item (Join-Path $baseDir "KidCut.exe") $releaseDir -Force
+# Copiar ejecutables nativos y recursos necesarios
+Copy-Item (Join-Path $baseDir "kidcut-rs\target\release\kidcut.exe") (Join-Path $releaseDir "KidCut.exe") -Force
+Copy-Item (Join-Path $baseDir "kidcut-rs\target\release\kidnoez.exe") (Join-Path $releaseDir "KidNoez.exe") -Force
 Copy-Item (Join-Path $baseDir "icon.ico") $releaseDir -Force
 Copy-Item (Join-Path $baseDir "dist") $releaseDir -Recurse -Force
 Copy-Item (Join-Path $baseDir "public") $releaseDir -Recurse -Force
-Copy-Item (Join-Path $baseDir "runtime") $releaseDir -Recurse -Force # ONNX Runtime + person segmentation model
+Copy-Item (Join-Path $baseDir "runtime") $releaseDir -Recurse -Force
 
 # Crear archivo LEEME.txt de instrucciones
 $readmeLines = @(
     "====================================================================",
-    "           ★ KIDCUT - 8-BIT RETRO PIXEL VIDEO STUDIO ★",
+    "     * KIDCUT - 8-BIT RETRO PIXEL VIDEO STUDIO (RUST EDITION) *",
     "====================================================================",
     "",
     "COMO EJECUTAR:",
     "1. Haz doble clic sobre 'KidCut.exe'.",
-    "2. Se abrira automaticamente la ventana de control arcade y tu navegador",
-    "   en modo aplicacion de pantalla completa.",
-    "3. Puedes hacer clic en el boton para crear un acceso directo en tu Escritorio.",
-    "4. Al minimizar la ventana de control, KidCut permanece activo en la bandeja.",
+    "2. Se abrira automaticamente la barra flotante de grabacion y el",
+    "   editor en tu navegador en modo aplicacion.",
+    "3. Incluye 'KidNoez.exe' (CLI de EQ de 5 bandas y analisis de voz).",
     "",
     "REQUISITOS DEL SISTEMA:",
-    "- Windows 7, 8, 10 o 11 (64-bit)",
-    "- No requiere instalar Node.js ni Electron.",
+    "- Windows 10 u 11 (64-bit)",
+    "- No requiere .NET Framework, Node.js ni Electron.",
     "- No requiere permisos de Administrador.",
     "",
     "====================================================================",
@@ -73,7 +74,7 @@ Compress-Archive -Path "$releaseDir\*" -DestinationPath $zipPath -Force
 
 Write-Host "`n==================================================" -ForegroundColor Yellow
 Write-Host "  EMPAQUETADO COMPLETADO EXITOSAMENTE" -ForegroundColor Green
-Write-Host "  Ejecutable local:  $baseDir\KidCut.exe" -ForegroundColor White
-Write-Host "  Carpeta Portable:  $releaseDir" -ForegroundColor White
-Write-Host "  Archivo ZIP:       $zipPath" -ForegroundColor White
+Write-Host "  KidCut.exe (Rust):   $releaseDir\KidCut.exe" -ForegroundColor White
+Write-Host "  KidNoez.exe (Rust):  $releaseDir\KidNoez.exe" -ForegroundColor White
+Write-Host "  Archivo ZIP:         $zipPath" -ForegroundColor White
 Write-Host "==================================================" -ForegroundColor Yellow

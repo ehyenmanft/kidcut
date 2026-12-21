@@ -1,0 +1,49 @@
+[package]
+name = "kidcut"
+version = "1.0.0"
+edition = "2021"
+description = "KidCut - 8-Bit Retro Pixel Video Studio & Screen Recorder (Rust Native Backend)"
+authors = ["KidCut Studios"]
+license = "MIT"
+
+[[bin]]
+name = "kidcut"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["cors"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+rfd = "0.15"
+sysinfo = { version = "0.33", default-features = false, features = ["system"] }
+clap = { version = "4", features = ["derive"] }
+percent-encoding = "2"
+mime_guess = "2"
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = "0.3"
+http-range-header = "0.4"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Threading",
+] }
+windows = { version = "0.57", default-features = false, features = [
+    "std",
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
