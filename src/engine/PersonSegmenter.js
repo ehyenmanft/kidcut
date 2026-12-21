@@ -1,19 +1,19 @@
 /**
- * KIDCUT LIVE PERSON SEGMENTER (ONNX Runtime Web)
+ * KIDCUT LIVE PERSON SEGMENTER (ONNX Runtime Web - WASM)
  * Runs the bundled MediaPipe Selfie Segmentation model (`/models/selfie_segmentation.onnx`)
  * locally with offline WASM files (`/ort/`). Zero CDN, zero server round-trips.
  */
 
-import * as ort from 'onnxruntime-web';
+import * as ort from 'onnxruntime-web/wasm';
 
 const MODEL_SIZE = 256;
 
 let session = null;
 let loadPromise = null;
+let lastError = null;
 let isInferring = false;
 let lastMaskCanvas = null;
 
-// Reusable scratch canvases for zero-GC-churn real-time compositing
 let inputCanvas = null;
 let inputCtx = null;
 let maskCanvas = null;
@@ -42,22 +42,31 @@ function ensureCanvases(w, h) {
   }
 }
 
+export function getSegmenterError() {
+  return lastError;
+}
+
 export async function ensureSegmenterLoaded() {
   if (session) return true;
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
     try {
-      ort.env.wasm.wasmPaths = '/ort/';
+      const origin = window.location.origin;
+      ort.env.wasm.wasmPaths = `${origin}/ort/`;
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.proxy = false;
-      session = await ort.InferenceSession.create('/models/selfie_segmentation.onnx', {
+      ort.env.wasm.simd = true;
+
+      session = await ort.InferenceSession.create(`${origin}/models/selfie_segmentation.onnx`, {
         executionProviders: ['wasm'],
         graphOptimizationLevel: 'all'
       });
+      lastError = null;
       return true;
     } catch (err) {
-      console.warn('[PersonSegmenter] Could not load ONNX model:', err);
+      lastError = err?.message || String(err);
+      console.error('[PersonSegmenter] Failed to load ONNX model:', err);
       loadPromise = null;
       return false;
     }
@@ -113,22 +122,23 @@ export function updatePersonMask(videoEl, mirror) {
   const tensorData = new Float32Array(3 * plane);
   for (let i = 0; i < plane; i++) {
     const o = i * 4;
-    tensorData[i] = imgData[o] / 255.0;              // R
-    tensorData[plane + i] = imgData[o + 1] / 255.0;  // G
+    tensorData[i] = imgData[o] / 255.0;                // R
+    tensorData[plane + i] = imgData[o + 1] / 255.0;    // G
     tensorData[2 * plane + i] = imgData[o + 2] / 255.0; // B
   }
 
+  const inputName = session.inputNames[0] || 'pixel_values';
   const tensor = new ort.Tensor('float32', tensorData, [1, 3, MODEL_SIZE, MODEL_SIZE]);
   session
-    .run({ pixel_values: tensor })
+    .run({ [inputName]: tensor })
     .then((outputs) => {
-      const firstKey = Object.keys(outputs)[0];
-      const out = outputs[firstKey].data;
+      const outName = session.outputNames[0] || Object.keys(outputs)[0];
+      const out = outputs[outName].data;
       const maskImg = maskCtx.createImageData(MODEL_SIZE, MODEL_SIZE);
       for (let i = 0; i < plane; i++) {
-        // Soft threshold for cleaner hair/shoulder edges
+        // Soft threshold for clean hair & shoulder cutout
         const p = out[i];
-        const alpha = p <= 0.35 ? 0 : p >= 0.65 ? 255 : Math.round(((p - 0.35) / 0.3) * 255);
+        const alpha = p <= 0.32 ? 0 : p >= 0.62 ? 255 : Math.round(((p - 0.32) / 0.3) * 255);
         const o = i * 4;
         maskImg.data[o] = 255;
         maskImg.data[o + 1] = 255;
@@ -138,7 +148,9 @@ export function updatePersonMask(videoEl, mirror) {
       maskCtx.putImageData(maskImg, 0, 0);
       lastMaskCanvas = maskCanvas;
     })
-    .catch(() => {})
+    .catch((err) => {
+      lastError = err?.message || String(err);
+    })
     .finally(() => {
       isInferring = false;
     });
@@ -146,7 +158,7 @@ export function updatePersonMask(videoEl, mirror) {
 
 /**
  * Draws the segmented person foreground onto `targetCtx` using the latest mask.
- * Returns true if a mask was applied, false if falling back to full video frame.
+ * Returns true if a mask was applied, false otherwise.
  */
 export function drawSegmentedPerson(targetCtx, videoEl, w, h, mirror, cssFilter) {
   if (!lastMaskCanvas) return false;

@@ -25,6 +25,7 @@ import {
   drawSegmentedPerson,
   drawVideoCover,
   ensureSegmenterLoaded,
+  getSegmenterError,
   isSegmenterReady,
   updatePersonMask
 } from '../engine/PersonSegmenter.js';
@@ -245,7 +246,13 @@ export function setupCameraKidNoezModal(options = {}) {
       }
       drawPreviewFrame();
       ensureSegmenterLoaded().then((ok) => {
-        if (ok) segStatusEl.textContent = 'IA ONNX ACTIVA · 24 fondos · 34 marcos';
+        if (ok) {
+          segStatusEl.textContent = 'IA ONNX ACTIVA · 90 marcos · 50 fondos';
+          segStatusEl.style.color = 'var(--color-green)';
+        } else {
+          segStatusEl.textContent = `IA ONNX ERROR: ${getSegmenterError() || 'no cargo'}`;
+          segStatusEl.style.color = 'var(--color-red)';
+        }
       });
     } catch (err) {
       showToast(`No se pudo abrir la camara: ${err.message}`, 'error');
@@ -397,7 +404,7 @@ export function setupCameraKidNoezModal(options = {}) {
       const segData = await segRes.json();
       const avail = segData?.segmenter?.available;
       segStatusEl.textContent = avail
-        ? 'IA ONNX LISTA · 50 marcos · 50 fondos'
+        ? 'IA ONNX LISTA · 90 marcos · 50 fondos'
         : 'IA ONNX no encontrada en runtime/';
       segStatusEl.style.color = avail ? 'var(--color-green)' : 'var(--color-red)';
 

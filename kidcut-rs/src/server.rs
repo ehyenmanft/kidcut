@@ -724,10 +724,22 @@ async fn serve_static(State(state): State<AppState>, uri: Uri) -> Response {
 
     match tokio::fs::read(&file_path).await {
         Ok(bytes) => {
-            let mime = mime_guess::from_path(&file_path).first_or_octet_stream();
+            let ext = file_path
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let mime = match ext.as_str() {
+                "mjs" | "js" => "application/javascript; charset=utf-8".to_string(),
+                "wasm" => "application/wasm".to_string(),
+                "onnx" => "application/octet-stream".to_string(),
+                _ => mime_guess::from_path(&file_path)
+                    .first_or_octet_stream()
+                    .to_string(),
+            };
             Response::builder()
                 .status(StatusCode::OK)
-                .header(header::CONTENT_TYPE, mime.as_ref())
+                .header(header::CONTENT_TYPE, mime)
                 .header(header::CACHE_CONTROL, "no-cache")
                 .body(Body::from(bytes))
                 .unwrap()

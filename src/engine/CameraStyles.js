@@ -11,17 +11,31 @@ export const CAMERA_SHAPES = [
 ];
 
 export const BORDER_STYLES = [
+  // Basic & Neon (14)
   'none', 'solid', 'double', 'triple', 'dashed', 'dotted',
   'neon-cyan', 'neon-magenta', 'neon-gold', 'neon-green', 'neon-purple',
   'neon-red', 'neon-blue', 'neon-orange',
+  // Gradients (10)
   'gradient-sunset', 'gradient-cyber', 'gradient-aurora', 'gradient-fire',
   'gradient-ice', 'gradient-gold', 'gradient-rainbow', 'gradient-ocean',
   'gradient-forest', 'gradient-berry',
+  // Artistic & Studio (26)
   'brush', 'brush-soft', 'sketch', 'comic', 'arcade-pixel', 'glass',
   'shadow-lift', 'inner-glow', 'bevel', 'vintage-frame', 'film-strip',
   'hud-corner', 'reticle', 'brackets', 'wave', 'zigzag', 'ring-split',
   'chrome', 'copper', 'rose-gold', 'hologram', 'polaroid', 'stamp',
-  'scallop', 'dots-ring', 'glitch-rgb'
+  'scallop', 'dots-ring', 'glitch-rgb',
+  // +40 New: Brush/Paint, Dots/Geo, Japanese/Oriental, Tech/Premium
+  'brush-wide', 'brush-splatter', 'brush-ink', 'watercolor',
+  'chalk', 'crayon', 'spray-paint', 'oil-stroke',
+  'dots-gold', 'dots-neon', 'dots-dual', 'dots-big',
+  'hex-frame', 'diamond-chain', 'triangle-trim', 'cross-hatch',
+  'kintsugi', 'torii-red', 'seigaiha', 'bamboo',
+  'washi-tape', 'ink-wash', 'origami', 'shoji', 'sakura-petal', 'zen-circle',
+  'circuit-board', 'laser-grid', 'radar-sweep', 'crt-bezel',
+  'vhs-frame', 'cinema-bar', 'magazine', 'marble-gold',
+  'wood-carved', 'crystal-ice', 'flame-ring', 'star-dust',
+  'ribbon-duo', 'aurora-pulse'
 ];
 
 /** 50 virtual backgrounds / wallpapers drawn inside the framed area */
@@ -288,35 +302,84 @@ export function drawFrameBorder(ctx, border, shape, w, h, bw, radiusPct, c1, c2,
   ctx.strokeStyle = col1;
   ctx.shadowBlur = 0;
 
-  if (border === 'brush' || border === 'brush-soft') {
+  if (border === 'brush' || border === 'brush-soft' || border === 'brush-wide' || border === 'brush-ink' || border === 'ink-wash' || border === 'zen-circle' || border === 'watercolor' || border === 'oil-stroke') {
     const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.42;
+    const isInk = border === 'brush-ink' || border === 'ink-wash' || border === 'zen-circle';
+    const wobbleAmp = border === 'brush-wide' ? 0.055 : border === 'brush-soft' ? 0.025 : 0.04;
     ctx.beginPath();
-    for (let i = 0; i <= 54; i++) {
-      const a = (i / 54) * Math.PI * 2;
-      const wobble = 1 + (border === 'brush' ? 0.045 : 0.025) * Math.sin(a * 5 + tick * 0.0015) + 0.03 * Math.cos(a * 9);
+    for (let i = 0; i <= 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const wobble = 1 + wobbleAmp * Math.sin(a * 5 + tick * 0.0012) + 0.025 * Math.cos(a * 9);
       const x = cx + Math.cos(a) * r * wobble;
       const y = cy + Math.sin(a) * r * wobble;
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
-    ctx.closePath();
-    ctx.lineWidth = Math.max(6, bw * 2);
-    ctx.strokeStyle = grad([[0, col1], [0.5, '#e9d5ff'], [1, col2]]);
-    ctx.shadowColor = col1;
-    ctx.shadowBlur = border === 'brush-soft' ? 14 : 6;
+    if (border !== 'zen-circle') ctx.closePath();
+    ctx.lineWidth = border === 'brush-wide' ? Math.max(10, bw * 2.8) : Math.max(6, bw * 2);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = isInk ? '#111827' : grad([[0, col1], [0.5, border === 'watercolor' ? '#bae6fd' : '#e9d5ff'], [1, col2]]);
+    ctx.shadowColor = isInk ? '#000' : col1;
+    ctx.shadowBlur = border === 'brush-soft' || border === 'watercolor' ? 16 : 6;
     ctx.stroke();
     ctx.restore();
     return;
   }
 
-  if (border === 'dashed' || border === 'film-strip') ctx.setLineDash([12, 7]);
-  else if (border === 'dotted' || border === 'dots-ring') ctx.setLineDash([3, 7]);
-  else if (border === 'ring-split') ctx.setLineDash([48, 16]);
-  else if (border === 'hud-corner' || border === 'brackets') ctx.setLineDash([30, 90]);
-  else if (border === 'arcade-pixel') ctx.setLineDash([6, 3]);
-  else if (border === 'stamp' || border === 'scallop') ctx.setLineDash([8, 5]);
-  else if (border === 'zigzag' || border === 'wave') ctx.setLineDash([14, 4]);
+  if (border === 'brush-splatter' || border === 'spray-paint' || border === 'star-dust' || border === 'sakura-petal' || border === 'dots-gold' || border === 'dots-neon' || border === 'dots-dual' || border === 'dots-big') {
+    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.43;
+    const count = border === 'dots-big' ? 18 : border === 'spray-paint' ? 72 : 34;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const jitter = border === 'spray-paint' || border === 'brush-splatter' ? ((i * 37) % 15) - 7 : 0;
+      const px = cx + Math.cos(a) * (r + jitter);
+      const py = cy + Math.sin(a) * (r + jitter);
+      const pr = border === 'dots-big' ? Math.max(4, bw * 1.1) : border === 'spray-paint' ? 1.8 + (i % 3) : Math.max(2.5, bw * 0.75);
+      if (border === 'dots-gold') ctx.fillStyle = i % 2 === 0 ? '#ffd200' : '#fff3b0';
+      else if (border === 'dots-neon') ctx.fillStyle = i % 2 === 0 ? '#00f0ff' : '#ff007f';
+      else if (border === 'sakura-petal') ctx.fillStyle = i % 2 === 0 ? '#f9a8d4' : '#fce7f3';
+      else if (border === 'star-dust') ctx.fillStyle = i % 3 === 0 ? '#fde047' : '#ffffff';
+      else ctx.fillStyle = i % 2 === 0 ? col1 : col2;
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (border === 'dashed' || border === 'film-strip' || border === 'washi-tape' || border === 'crayon') ctx.setLineDash([12, 7]);
+  else if (border === 'dotted' || border === 'dots-ring' || border === 'chalk') ctx.setLineDash([3, 7]);
+  else if (border === 'ring-split' || border === 'kintsugi' || border === 'radar-sweep') ctx.setLineDash([48, 16]);
+  else if (border === 'hud-corner' || border === 'brackets' || border === 'shoji' || border === 'origami') ctx.setLineDash([30, 90]);
+  else if (border === 'arcade-pixel' || border === 'circuit-board') ctx.setLineDash([6, 3]);
+  else if (border === 'stamp' || border === 'scallop' || border === 'seigaiha') ctx.setLineDash([8, 5]);
+  else if (border === 'zigzag' || border === 'wave' || border === 'diamond-chain' || border === 'triangle-trim' || border === 'cross-hatch') ctx.setLineDash([14, 4]);
 
   switch (border) {
+    case 'kintsugi': ctx.strokeStyle = grad([[0, '#ffd200'], [0.5, '#fef08a'], [1, '#b45309']]); ctx.shadowColor = '#ffd200'; ctx.shadowBlur = 10; break;
+    case 'torii-red': ctx.strokeStyle = grad([[0, '#dc2626'], [0.5, '#991b1b'], [1, '#ef4444']]); break;
+    case 'seigaiha': ctx.strokeStyle = grad([[0, '#1e3a8a'], [0.5, '#3b82f6'], [1, '#e0f2fe']]); break;
+    case 'bamboo': ctx.strokeStyle = grad([[0, '#14532d'], [0.5, '#22c55e'], [1, '#bbf7d0']]); break;
+    case 'washi-tape': ctx.strokeStyle = '#fde68a'; ctx.lineWidth = Math.max(6, bw * 1.4); break;
+    case 'origami': ctx.strokeStyle = grad([[0, '#f8fafc'], [1, '#cbd5e1']]); break;
+    case 'shoji': ctx.strokeStyle = '#78350f'; ctx.lineWidth = Math.max(5, bw * 1.3); break;
+    case 'chalk': ctx.strokeStyle = '#f8fafc'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 4; break;
+    case 'crayon': ctx.strokeStyle = col1; break;
+    case 'hex-frame': ctx.strokeStyle = grad([[0, '#00f0ff'], [1, '#39ff14']]); break;
+    case 'diamond-chain': ctx.strokeStyle = grad([[0, '#e0f2fe'], [1, '#818cf8']]); break;
+    case 'triangle-trim': ctx.strokeStyle = col1; break;
+    case 'cross-hatch': ctx.strokeStyle = '#d1d5db'; break;
+    case 'circuit-board': ctx.strokeStyle = '#10b981'; ctx.shadowColor = '#10b981'; ctx.shadowBlur = 10; break;
+    case 'laser-grid': ctx.strokeStyle = '#ff007f'; ctx.shadowColor = '#ff007f'; ctx.shadowBlur = 14; break;
+    case 'radar-sweep': ctx.strokeStyle = '#39ff14'; ctx.shadowColor = '#39ff14'; ctx.shadowBlur = 12; break;
+    case 'crt-bezel': ctx.strokeStyle = '#374151'; ctx.lineWidth = Math.max(9, bw * 2); break;
+    case 'vhs-frame': ctx.strokeStyle = grad([[0, '#ff0055'], [0.5, '#facc15'], [1, '#06b6d4']]); break;
+    case 'cinema-bar': ctx.strokeStyle = '#09090b'; ctx.lineWidth = Math.max(10, bw * 2.2); break;
+    case 'magazine': ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(7, bw * 1.6); break;
+    case 'marble-gold': ctx.strokeStyle = grad([[0, '#f8fafc'], [0.4, '#e5e7eb'], [0.6, '#ffd200'], [1, '#94a3b8']]); break;
+    case 'wood-carved': ctx.strokeStyle = grad([[0, '#78350f'], [0.5, '#b45309'], [1, '#451a03']]); break;
+    case 'crystal-ice': ctx.strokeStyle = grad([[0, '#e0f2fe'], [0.5, '#38bdf8'], [1, '#bae6fd']]); ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14; break;
+    case 'flame-ring': ctx.strokeStyle = grad([[0, '#fef08a'], [0.5, '#f97316'], [1, '#b91c1c']]); ctx.shadowColor = '#f97316'; ctx.shadowBlur = 16; break;
+    case 'ribbon-duo': ctx.strokeStyle = grad([[0, col1], [1, col2]]); break;
+    case 'aurora-pulse': ctx.strokeStyle = grad([[0, '#39ff14'], [0.5, '#00f0ff'], [1, '#a855f7']]); ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 16; break;
     case 'neon-cyan': ctx.strokeStyle = '#00f0ff'; ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 16; break;
     case 'neon-magenta': ctx.strokeStyle = '#ff007f'; ctx.shadowColor = '#ff007f'; ctx.shadowBlur = 16; break;
     case 'neon-gold': ctx.strokeStyle = '#ffd200'; ctx.shadowColor = '#ffd200'; ctx.shadowBlur = 16; break;

@@ -9,19 +9,33 @@ pub const CAMERA_SHAPES: &[&str] = &[
     "diamond", "star", "heart", "blob", "pill",
 ];
 
-/// 50 distinct customizable camera border & studio frame styles.
+/// 90 distinct customizable camera border & studio frame styles.
 pub const CAMERA_BORDERS: &[&str] = &[
+    // Basic & Neon (14)
     "none", "solid", "double", "triple", "dashed", "dotted",
     "neon-cyan", "neon-magenta", "neon-gold", "neon-green", "neon-purple",
     "neon-red", "neon-blue", "neon-orange",
+    // Gradients (10)
     "gradient-sunset", "gradient-cyber", "gradient-aurora", "gradient-fire",
     "gradient-ice", "gradient-gold", "gradient-rainbow", "gradient-ocean",
     "gradient-forest", "gradient-berry",
+    // Artistic & Studio (26)
     "brush", "brush-soft", "sketch", "comic", "arcade-pixel", "glass",
     "shadow-lift", "inner-glow", "bevel", "vintage-frame", "film-strip",
     "hud-corner", "reticle", "brackets", "wave", "zigzag", "ring-split",
     "chrome", "copper", "rose-gold", "hologram", "polaroid", "stamp",
     "scallop", "dots-ring", "glitch-rgb",
+    // +40 New: Brush/Paint, Dots/Geo, Japanese/Oriental, Tech/Premium
+    "brush-wide", "brush-splatter", "brush-ink", "watercolor",
+    "chalk", "crayon", "spray-paint", "oil-stroke",
+    "dots-gold", "dots-neon", "dots-dual", "dots-big",
+    "hex-frame", "diamond-chain", "triangle-trim", "cross-hatch",
+    "kintsugi", "torii-red", "seigaiha", "bamboo",
+    "washi-tape", "ink-wash", "origami", "shoji", "sakura-petal", "zen-circle",
+    "circuit-board", "laser-grid", "radar-sweep", "crt-bezel",
+    "vhs-frame", "cinema-bar", "magazine", "marble-gold",
+    "wood-carved", "crystal-ice", "flame-ring", "star-dust",
+    "ribbon-duo", "aurora-pulse",
 ];
 
 pub const CAMERA_FILTERS: &[&str] = &[

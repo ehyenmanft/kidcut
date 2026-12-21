@@ -1964,6 +1964,17 @@ button:disabled,
   gap: 4px;
 }
 
+.ck-lbl-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.ck-lbl-inline strong {
+  color: var(--color-gold);
+}
+
 .ck-check-label {
   flex-direction: row !important;
   align-items: center;
