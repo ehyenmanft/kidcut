@@ -228,11 +228,13 @@ export async function mountCameraBubble() {
   await fetchStyle();
   setInterval(fetchStyle, 1500);
 
-  cfgBtn.addEventListener('click', () => {
-    window.open('/?open=camera&config=1', 'kidcut-cam-studio', 'width=780,height=680');
+  cfgBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    nativeFetch('/api/camera/open-studio', { method: 'POST' }).catch(() => {});
   });
-  closeBtn.addEventListener('click', () => {
-    window.close();
+  closeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    nativeFetch('/api/camera/close-bubble', { method: 'POST' }).catch(() => window.close());
   });
 
   const videoEl = document.createElement('video');

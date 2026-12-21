@@ -9,6 +9,12 @@ use crate::recorder::ScreenRecorder;
 pub static REQUEST_OPEN_BUBBLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 #[cfg(windows)]
+pub static REQUEST_OPEN_STUDIO: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+#[cfg(windows)]
+pub static REQUEST_CLOSE_BUBBLE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+#[cfg(windows)]
 pub static HANDLE_BUBBLE_EXTERNALLY: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 

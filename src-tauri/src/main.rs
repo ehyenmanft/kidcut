@@ -75,8 +75,11 @@ fn main() {
             #[cfg(windows)]
             {
                 let app_handle = app.handle().clone();
+                let studio_url: tauri::Url = format!("{}?open=camera&config=1", url_str)
+                    .parse()
+                    .expect("Invalid studio URL");
                 std::thread::spawn(move || loop {
-                    std::thread::sleep(std::time::Duration::from_millis(150));
+                    std::thread::sleep(std::time::Duration::from_millis(120));
                     if overlay::REQUEST_OPEN_BUBBLE
                         .swap(false, std::sync::atomic::Ordering::Relaxed)
                     {
@@ -97,6 +100,32 @@ fn main() {
                             .skip_taskbar(true)
                             .shadow(false)
                             .build();
+                        }
+                    }
+                    if overlay::REQUEST_OPEN_STUDIO
+                        .swap(false, std::sync::atomic::Ordering::Relaxed)
+                    {
+                        if let Some(existing) = app_handle.get_webview_window("camera-studio") {
+                            let _ = existing.show();
+                            let _ = existing.set_focus();
+                        } else {
+                            let _ = WebviewWindowBuilder::new(
+                                &app_handle,
+                                "camera-studio",
+                                WebviewUrl::External(studio_url.clone()),
+                            )
+                            .title("KidCut Studio - Camara y Fondos")
+                            .inner_size(780.0, 680.0)
+                            .min_inner_size(640.0, 520.0)
+                            .center()
+                            .build();
+                        }
+                    }
+                    if overlay::REQUEST_CLOSE_BUBBLE
+                        .swap(false, std::sync::atomic::Ordering::Relaxed)
+                    {
+                        if let Some(existing) = app_handle.get_webview_window("camera-bubble") {
+                            let _ = existing.close();
                         }
                     }
                 });

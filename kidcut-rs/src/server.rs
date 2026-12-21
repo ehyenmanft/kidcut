@@ -78,6 +78,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/reveal", post(api_reveal))
         .route("/api/camera/style", get(api_get_camera_style).post(api_set_camera_style))
         .route("/api/camera/segmenter", get(api_camera_segmenter))
+        .route("/api/camera/open-studio", post(api_camera_open_studio))
+        .route("/api/camera/close-bubble", post(api_camera_close_bubble))
         .fallback(serve_static)
         .layer(cors)
         .with_state(state)
@@ -679,6 +681,30 @@ async fn api_camera_segmenter(State(state): State<AppState>) -> impl IntoRespons
         "borders": segmenter::CAMERA_BORDERS,
         "filters": segmenter::CAMERA_FILTERS,
     }))
+}
+
+async fn api_camera_open_studio(State(state): State<AppState>) -> impl IntoResponse {
+    #[cfg(windows)]
+    {
+        if overlay::HANDLE_BUBBLE_EXTERNALLY.load(std::sync::atomic::Ordering::Relaxed) {
+            overlay::REQUEST_OPEN_STUDIO.store(true, std::sync::atomic::Ordering::Relaxed);
+        } else {
+            let url = format!("{}?open=camera&config=1", state.editor_url);
+            crate::launcher::open_in_browser_sized(&url, 780, 680);
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let url = format!("{}?open=camera&config=1", state.editor_url);
+        crate::launcher::open_in_browser_sized(&url, 780, 680);
+    }
+    Json(json!({ "success": true }))
+}
+
+async fn api_camera_close_bubble() -> impl IntoResponse {
+    #[cfg(windows)]
+    overlay::REQUEST_CLOSE_BUBBLE.store(true, std::sync::atomic::Ordering::Relaxed);
+    Json(json!({ "success": true }))
 }
 
 async fn serve_static(State(state): State<AppState>, uri: Uri) -> Response {
