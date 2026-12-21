@@ -4,12 +4,18 @@ use std::process::Command;
 /// Opens the given URL in Edge or Chrome `--app` mode (chromeless window),
 /// falling back to the system default browser.
 pub fn open_in_browser(url: &str) {
+    open_in_browser_sized(url, 1360, 860);
+}
+
+/// Opens the given URL in Edge or Chrome `--app` mode with custom window dimensions.
+pub fn open_in_browser_sized(url: &str, width: u32, height: u32) {
     #[cfg(windows)]
     {
+        let size_arg = format!("--window-size={},{}", width, height);
         if let Some(edge) = find_windows_exe(r"Microsoft\Edge\Application\msedge.exe") {
             if Command::new(edge)
                 .arg(format!("--app={}", url))
-                .arg("--window-size=1360,860")
+                .arg(&size_arg)
                 .spawn()
                 .is_ok()
             {
@@ -19,7 +25,7 @@ pub fn open_in_browser(url: &str) {
         if let Some(chrome) = find_windows_exe(r"Google\Chrome\Application\chrome.exe") {
             if Command::new(chrome)
                 .arg(format!("--app={}", url))
-                .arg("--window-size=1360,860")
+                .arg(&size_arg)
                 .spawn()
                 .is_ok()
             {
@@ -31,6 +37,7 @@ pub fn open_in_browser(url: &str) {
 
     #[cfg(not(windows))]
     {
+        let _ = (width, height);
         let _ = Command::new("xdg-open").arg(url).spawn();
     }
 }

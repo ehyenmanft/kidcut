@@ -19,11 +19,27 @@ import { setupShortcutsModal } from './ui/ShortcutsModal.js';
 import { setupAutoSave } from './ui/AutoSave.js';
 
 window.addEventListener('DOMContentLoaded', async () => {
+  const params = new URLSearchParams(window.location.search);
+  const isStandaloneCamera = params.get('open') === 'camera';
+
+  if (isStandaloneCamera) {
+    // Lightweight standalone Camera & AI Backgrounds panel (no splash, no editor overhead)
+    document.body.classList.add('camera-standalone');
+    document.title = 'KidCut - Cámara y Fondos IA';
+    const splash = document.getElementById('splash-screen');
+    if (splash) splash.classList.add('hidden');
+    const appShell = document.getElementById('app');
+    if (appShell) appShell.classList.add('hidden');
+    const modal = setupCameraKidNoezModal();
+    modal.open();
+    return;
+  }
+
   // 1. Setup Preview & Controllers
   const preview = setupPreviewCanvas(timelineEngine);
   const exportModal = setupExportModal(timelineEngine);
   setupConvertModal();
-  const cameraKidNoezModal = setupCameraKidNoezModal();
+  setupCameraKidNoezModal();
   setupShortcutsModal();
   setupHeaderBar(timelineEngine, () => exportModal.open());
   setupAssetLibrary(timelineEngine);
@@ -38,10 +54,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   // 3. Initialize Retro Splash Screen
   setupSplashScreen(() => {
     preview.resizeCanvas();
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('open') === 'camera') {
-      cameraKidNoezModal.open();
-    }
   });
 });
 

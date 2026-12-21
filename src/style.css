@@ -2191,3 +2191,29 @@ button:disabled,
   border-color: var(--color-green);
   box-shadow: 0 0 0 2px #000, 0 0 8px var(--color-green);
 }
+
+/* Standalone Camera & AI Backgrounds window (opened from floating bar without editor) */
+body.camera-standalone {
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+body.camera-standalone #camera-kidnoez-modal {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-primary);
+  padding: 8px;
+}
+
+body.camera-standalone #camera-kidnoez-modal .modal-box {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+body.camera-standalone #camera-kidnoez-modal .modal-body {
+  flex: 1;
+  max-height: none !important;
+}
