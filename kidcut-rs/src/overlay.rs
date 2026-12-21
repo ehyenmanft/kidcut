@@ -235,14 +235,21 @@ fn run_overlay_loop(
                             SetWindowTextW(ctx.btn_cam, txt.as_ptr());
                         }
                         ID_BTN_VOZ => {
-                            let next = !ctx.voz_enabled.load(std::sync::atomic::Ordering::Relaxed);
-                            ctx.voz_enabled.store(next, std::sync::atomic::Ordering::Relaxed);
-                            let mut cfg = crate::kidnoez::KidNoezConfig::load_from(&ctx.paths.kidnoez_ini)
-                                .unwrap_or_default();
-                            cfg.on = next;
-                            let _ = cfg.save_to(&ctx.paths.kidnoez_ini);
-                            let txt = to_wide(if next { "VOZ*" } else { "VOZ" });
-                            SetWindowTextW(ctx.btn_voz, txt.as_ptr());
+                            let kidnoez_exe = ctx.paths.base_dir.join("voz").join("KidNoez.exe");
+                            if kidnoez_exe.is_file() {
+                                let _ = std::process::Command::new(&kidnoez_exe)
+                                    .current_dir(ctx.paths.base_dir.join("voz"))
+                                    .spawn();
+                            } else {
+                                let next = !ctx.voz_enabled.load(std::sync::atomic::Ordering::Relaxed);
+                                ctx.voz_enabled.store(next, std::sync::atomic::Ordering::Relaxed);
+                                let mut cfg = crate::kidnoez::KidNoezConfig::load_from(&ctx.paths.kidnoez_ini)
+                                    .unwrap_or_default();
+                                cfg.on = next;
+                                let _ = cfg.save_to(&ctx.paths.kidnoez_ini);
+                                let txt = to_wide(if next { "VOZ*" } else { "VOZ" });
+                                SetWindowTextW(ctx.btn_voz, txt.as_ptr());
+                            }
                         }
                         ID_BTN_SHOT => {
                             let _ = ctx.recorder.take_screenshot(&ctx.ffmpeg);

@@ -35,7 +35,11 @@ New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
 
 # Copiar ejecutables nativos y recursos necesarios
 Copy-Item (Join-Path $baseDir "kidcut-rs\target\release\kidcut.exe") (Join-Path $releaseDir "KidCut.exe") -Force
-Copy-Item (Join-Path $baseDir "kidcut-rs\target\release\kidnoez.exe") (Join-Path $releaseDir "KidNoez.exe") -Force
+if (Test-Path (Join-Path $baseDir "voz\KidNoez.exe")) {
+    Copy-Item (Join-Path $baseDir "voz\KidNoez.exe") (Join-Path $releaseDir "KidNoez.exe") -Force
+} else {
+    Copy-Item (Join-Path $baseDir "kidcut-rs\target\release\kidnoez.exe") (Join-Path $releaseDir "KidNoez.exe") -Force
+}
 Copy-Item (Join-Path $baseDir "icon.ico") $releaseDir -Force
 Copy-Item (Join-Path $baseDir "dist") $releaseDir -Recurse -Force
 Copy-Item (Join-Path $baseDir "public") $releaseDir -Recurse -Force

@@ -66,11 +66,17 @@ fn main() {
                 .build()?;
             Ok(())
         })
-        .on_window_event(move |_window, event| {
-            if let tauri::WindowEvent::Destroyed = event {
+        .on_window_event(move |window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                // Keep the floating recorder bar alive on taskbar/tray when the editor window is closed
+                api.prevent_close();
+                let _ = window.hide();
+            }
+            tauri::WindowEvent::Destroyed => {
                 ff_cleanup.cancel();
                 rec_cleanup.stop();
             }
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("Error running KidCut Tauri Desktop");
