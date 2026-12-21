@@ -23,14 +23,17 @@ window.addEventListener('DOMContentLoaded', async () => {
   const isStandaloneCamera = params.get('open') === 'camera';
 
   if (isStandaloneCamera) {
-    // Lightweight standalone Camera & AI Backgrounds panel (no splash, no editor overhead)
+    // Lightweight standalone Camera Studio (NO CRT, camera-first with Config drawer)
+    document.body.classList.remove('crt-active');
     document.body.classList.add('camera-standalone');
-    document.title = 'KidCut - Cámara y Fondos IA';
+    document.title = 'KidCut Studio - Cámara y Fondos';
+    const crt = document.getElementById('crt-overlay');
+    if (crt) crt.style.display = 'none';
     const splash = document.getElementById('splash-screen');
     if (splash) splash.classList.add('hidden');
     const appShell = document.getElementById('app');
     if (appShell) appShell.classList.add('hidden');
-    const modal = setupCameraKidNoezModal();
+    const modal = setupCameraKidNoezModal({ standalone: true });
     modal.open();
     return;
   }

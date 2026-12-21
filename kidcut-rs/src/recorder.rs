@@ -279,6 +279,12 @@ impl ScreenRecorder {
                 pos_y: 0.80,
                 size_percent: 40,
                 is_wide: false,
+                border_width: 4,
+                corner_radius: 18,
+                angle: 0.0,
+                brightness: 100,
+                contrast: 100,
+                use_background: false,
             });
 
         // Try Desktop Duplication (`ddagrab`) first, then `gdigrab`

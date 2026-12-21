@@ -189,6 +189,18 @@ pub struct CameraStyleDto {
     pub size_percent: u32,
     #[serde(rename = "IsWide", default)]
     pub is_wide: bool,
+    #[serde(rename = "BorderWidth", default = "default_border_width")]
+    pub border_width: u32,
+    #[serde(rename = "CornerRadius", default = "default_corner_radius")]
+    pub corner_radius: u32,
+    #[serde(rename = "Angle", default)]
+    pub angle: f64,
+    #[serde(rename = "Brightness", default = "default_hundred")]
+    pub brightness: u32,
+    #[serde(rename = "Contrast", default = "default_hundred")]
+    pub contrast: u32,
+    #[serde(rename = "UseBackground", default)]
+    pub use_background: bool,
 }
 
 fn default_shape() -> String { "circle".to_string() }
@@ -198,6 +210,9 @@ fn default_colors() -> Vec<String> { vec!["#F72585".into(), "#7209B7".into(), "#
 fn default_bg() -> String { "none".to_string() }
 fn default_pos() -> f64 { 0.7 }
 fn default_size_pct() -> u32 { 40 }
+fn default_border_width() -> u32 { 4 }
+fn default_corner_radius() -> u32 { 18 }
+fn default_hundred() -> u32 { 100 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

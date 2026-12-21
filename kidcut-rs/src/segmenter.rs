@@ -9,8 +9,15 @@ pub const CAMERA_SHAPES: &[&str] = &[
     "diamond", "star", "heart", "blob", "pill",
 ];
 
+/// 34 distinct camera border & studio frame styles.
 pub const CAMERA_BORDERS: &[&str] = &[
-    "none", "solid", "double", "neon", "brush", "dashed",
+    "none", "solid", "double", "triple", "dashed", "dotted",
+    "neon-cyan", "neon-magenta", "neon-gold", "neon-green", "neon-purple",
+    "gradient-sunset", "gradient-cyber", "gradient-aurora", "gradient-fire",
+    "gradient-ice", "gradient-gold", "gradient-rainbow",
+    "brush", "sketch", "arcade-pixel", "comic", "glass", "shadow-lift",
+    "inner-glow", "bevel", "vintage-frame", "film-strip", "hud-corner",
+    "reticle", "brackets", "wave", "zigzag", "ring-split",
 ];
 
 pub const CAMERA_FILTERS: &[&str] = &[
@@ -58,6 +65,11 @@ pub fn normalize_camera_style(mut style: CameraStyleDto) -> CameraStyleDto {
     style.pos_x = style.pos_x.clamp(0.0, 1.0);
     style.pos_y = style.pos_y.clamp(0.0, 1.0);
     style.size_percent = style.size_percent.clamp(30, 100);
+    style.border_width = style.border_width.clamp(0, 16);
+    style.corner_radius = style.corner_radius.clamp(0, 50);
+    style.angle = style.angle.clamp(-45.0, 45.0);
+    style.brightness = style.brightness.clamp(50, 150);
+    style.contrast = style.contrast.clamp(50, 150);
     if style.colors.is_empty() {
         style.colors = vec!["#F72585".into(), "#7209B7".into(), "#3A0CA3".into()];
     }

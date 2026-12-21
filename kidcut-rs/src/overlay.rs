@@ -524,9 +524,9 @@ fn run_overlay_loop(
                             InvalidateRect(ctx.btn_cam, std::ptr::null(), 1);
                         }
                         ID_BTN_BG => {
-                            set_status(ctx, "Abriendo estudio de camara y 24 fondos IA...");
+                            set_status(ctx, "Abriendo vista de camara y estudio...");
                             let cam_url = format!("{}?open=camera", ctx.editor_url);
-                            crate::launcher::open_in_browser_sized(&cam_url, 720, 680);
+                            crate::launcher::open_in_browser_sized(&cam_url, 760, 620);
                         }
                         ID_BTN_VOZ => {
                             let kidnoez_exe = ctx.paths.base_dir.join("voz").join("KidNoez.exe");

@@ -382,14 +382,14 @@ async fn test_api_camera_segmenter_and_style_validation() {
             .method("POST")
             .uri("/api/camera/style")
             .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(r#"{"Shape":"invalid","Border":"neon","Filter":"bw","SizePercent":5,"PosX":1.5,"PosY":-0.2}"#))
+            .body(Body::from(r#"{"Shape":"invalid","Border":"neon-cyan","Filter":"bw","SizePercent":5,"PosX":1.5,"PosY":-0.2}"#))
             .unwrap(),
     )
     .await;
     assert_eq!(style_resp.status(), StatusCode::OK);
     let stjson: Value = serde_json::from_slice(&read_body_bytes(style_resp).await).unwrap();
     assert_eq!(stjson["style"]["Shape"], "circle");
-    assert_eq!(stjson["style"]["Border"], "neon");
+    assert_eq!(stjson["style"]["Border"], "neon-cyan");
     assert_eq!(stjson["style"]["SizePercent"], 30);
     assert_eq!(stjson["style"]["PosX"], 1.0);
     assert_eq!(stjson["style"]["PosY"], 0.0);
@@ -402,7 +402,7 @@ fn test_camera_pip_filter_and_position_expr() {
 
     let style = CameraStyleDto {
         shape: "circle".into(),
-        border: "neon".into(),
+        border: "neon-cyan".into(),
         filter: "sepia".into(),
         colors: vec!["#F72585".into()],
         background: "none".into(),
@@ -411,6 +411,12 @@ fn test_camera_pip_filter_and_position_expr() {
         pos_y: 0.2,
         size_percent: 50,
         is_wide: false,
+        border_width: 4,
+        corner_radius: 18,
+        angle: 0.0,
+        brightness: 100,
+        contrast: 100,
+        use_background: false,
     };
 
     let (vf, h) = build_webcam_filter(&style, 1080);

@@ -2192,17 +2192,22 @@ button:disabled,
   box-shadow: 0 0 0 2px #000, 0 0 8px var(--color-green);
 }
 
-/* Standalone Camera & AI Backgrounds window (opened from floating bar without editor) */
+/* Standalone Camera Studio (NO CRT, clean dark studio interface) */
 body.camera-standalone {
   overflow: hidden;
-  background: var(--bg-primary);
+  background: #0f1117;
+  font-family: var(--font-ui);
+}
+
+body.camera-standalone #crt-overlay {
+  display: none !important;
 }
 
 body.camera-standalone #camera-kidnoez-modal {
   position: fixed;
   inset: 0;
-  background: var(--bg-primary);
-  padding: 8px;
+  background: #0f1117;
+  padding: 6px;
 }
 
 body.camera-standalone #camera-kidnoez-modal .modal-box {
@@ -2211,9 +2216,40 @@ body.camera-standalone #camera-kidnoez-modal .modal-box {
   height: 100%;
   display: flex;
   flex-direction: column;
+  background: #141821;
+  border: 1px solid #2b3245;
+  box-shadow: none;
 }
 
 body.camera-standalone #camera-kidnoez-modal .modal-body {
   flex: 1;
   max-height: none !important;
+}
+
+body.camera-standalone .ck-preview-stage {
+  width: 440px;
+  height: 330px;
+  border-radius: 10px;
+  border: 1px solid #2b3245;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+
+.ck-config-panel {
+  margin-top: 10px;
+  padding: 10px;
+  background: rgba(15, 17, 23, 0.72);
+  border: 1px solid #2b3245;
+  border-radius: 8px;
+}
+
+.ck-cfg-btn {
+  border-color: var(--color-cyan);
+  color: var(--color-cyan);
+}
+
+.ck-bg-mode-toggle {
+  padding: 4px 8px;
+  border: 1px solid #2b3245;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
 }
