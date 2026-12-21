@@ -217,7 +217,8 @@ export function drawVirtualBackground(ctx, bgId, w, h, tick = 0) {
 export function applyShapeClip(ctx, shape, w, h, radiusPct) {
   const cx = w / 2;
   const cy = h / 2;
-  const r = Math.min(w, h) * 0.41;
+  // Reserve safe outer margin so thick borders (up to 16px), neon glows, and angles never clip
+  const r = Math.min(w, h) * 0.38;
   const rad = (radiusPct / 100) * r;
   ctx.beginPath();
   switch (shape) {
@@ -290,7 +291,6 @@ export function drawFrameBorder(ctx, border, shape, w, h, bw, radiusPct, c1, c2,
   const col1 = c1 || '#a5b4fc';
   const col2 = c2 || '#f72585';
   ctx.save();
-  applyShapeClip(ctx, shape, w, h, radiusPct);
 
   const grad = (stops) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
@@ -298,52 +298,114 @@ export function drawFrameBorder(ctx, border, shape, w, h, bw, radiusPct, c1, c2,
     return g;
   };
 
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   ctx.lineWidth = bw;
   ctx.strokeStyle = col1;
   ctx.shadowBlur = 0;
 
-  if (border === 'brush' || border === 'brush-soft' || border === 'brush-wide' || border === 'brush-ink' || border === 'ink-wash' || border === 'zen-circle' || border === 'watercolor' || border === 'oil-stroke') {
-    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.42;
+  // Painterly / brush / ink / watercolor borders ALWAYS trace the exact active shape perimeter (zero overflow!)
+  if (
+    border === 'brush' || border === 'brush-soft' || border === 'brush-wide' ||
+    border === 'brush-ink' || border === 'ink-wash' || border === 'zen-circle' ||
+    border === 'watercolor' || border === 'oil-stroke'
+  ) {
     const isInk = border === 'brush-ink' || border === 'ink-wash' || border === 'zen-circle';
-    const wobbleAmp = border === 'brush-wide' ? 0.055 : border === 'brush-soft' ? 0.025 : 0.04;
-    ctx.beginPath();
-    for (let i = 0; i <= 60; i++) {
-      const a = (i / 60) * Math.PI * 2;
-      const wobble = 1 + wobbleAmp * Math.sin(a * 5 + tick * 0.0012) + 0.025 * Math.cos(a * 9);
-      const x = cx + Math.cos(a) * r * wobble;
-      const y = cy + Math.sin(a) * r * wobble;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    if (border !== 'zen-circle') ctx.closePath();
-    ctx.lineWidth = border === 'brush-wide' ? Math.max(10, bw * 2.8) : Math.max(6, bw * 2);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = isInk ? '#111827' : grad([[0, col1], [0.5, border === 'watercolor' ? '#bae6fd' : '#e9d5ff'], [1, col2]]);
+    const baseWidth = border === 'brush-wide'
+      ? Math.max(8, bw * 1.6)
+      : border === 'watercolor'
+        ? Math.max(7, bw * 1.45)
+        : Math.max(4, bw * 1.25);
+
+    const strokePass = (dx, dy, lw, alpha, dash, stroke) => {
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.globalAlpha = alpha;
+      applyShapeClip(ctx, shape, w, h, radiusPct);
+      ctx.setLineDash(dash);
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const mainStroke = isInk
+      ? '#111827'
+      : grad([[0, col1], [0.5, border === 'watercolor' ? '#bae6fd' : '#e9d5ff'], [1, col2]]);
+    const accentStroke = isInk ? '#334155' : col2;
+
     ctx.shadowColor = isInk ? '#000' : col1;
-    ctx.shadowBlur = border === 'brush-soft' || border === 'watercolor' ? 16 : 6;
-    ctx.stroke();
+    ctx.shadowBlur = border === 'brush-soft' || border === 'watercolor' ? 12 : 4;
+
+    if (border === 'zen-circle') {
+      // Elegant enso-style broken brushstroke hugging the exact shape
+      const perim = Math.min(w, h) * 2.55;
+      strokePass(0, 0, baseWidth, 0.96, [perim * 0.88, perim * 0.14], mainStroke);
+      strokePass(1, -1, Math.max(2, baseWidth * 0.45), 0.55, [perim * 0.62, perim * 0.4], accentStroke);
+    } else {
+      strokePass(0, 0, baseWidth, 0.95, [], mainStroke);
+      strokePass(1.5, 1, Math.max(2, baseWidth * 0.45), 0.48, [18, 8], accentStroke);
+      strokePass(-1, -1.5, Math.max(1.5, baseWidth * 0.3), 0.38, [10, 12], col1);
+    }
     ctx.restore();
     return;
   }
 
-  if (border === 'brush-splatter' || border === 'spray-paint' || border === 'star-dust' || border === 'sakura-petal' || border === 'dots-gold' || border === 'dots-neon' || border === 'dots-dual' || border === 'dots-big') {
-    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.43;
-    const count = border === 'dots-big' ? 18 : border === 'spray-paint' ? 72 : 34;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const jitter = border === 'spray-paint' || border === 'brush-splatter' ? ((i * 37) % 15) - 7 : 0;
-      const px = cx + Math.cos(a) * (r + jitter);
-      const py = cy + Math.sin(a) * (r + jitter);
-      const pr = border === 'dots-big' ? Math.max(4, bw * 1.1) : border === 'spray-paint' ? 1.8 + (i % 3) : Math.max(2.5, bw * 0.75);
-      if (border === 'dots-gold') ctx.fillStyle = i % 2 === 0 ? '#ffd200' : '#fff3b0';
-      else if (border === 'dots-neon') ctx.fillStyle = i % 2 === 0 ? '#00f0ff' : '#ff007f';
-      else if (border === 'sakura-petal') ctx.fillStyle = i % 2 === 0 ? '#f9a8d4' : '#fce7f3';
-      else if (border === 'star-dust') ctx.fillStyle = i % 3 === 0 ? '#fde047' : '#ffffff';
-      else ctx.fillStyle = i % 2 === 0 ? col1 : col2;
-      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+  // Dots, splatter, spray, sakura & star-dust borders ALWAYS follow the exact active shape via round-cap dash passes!
+  if (
+    border === 'brush-splatter' || border === 'spray-paint' || border === 'star-dust' ||
+    border === 'sakura-petal' || border === 'dots-gold' || border === 'dots-neon' ||
+    border === 'dots-dual' || border === 'dots-big'
+  ) {
+    const dotPass = (offset, lw, dash, phase, col) => {
+      ctx.save();
+      ctx.translate(offset, -offset * 0.6);
+      applyShapeClip(ctx, shape, w, h, radiusPct);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = col;
+      ctx.setLineDash(dash);
+      ctx.lineDashOffset = phase;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const sz = border === 'dots-big'
+      ? Math.max(6, bw * 1.15)
+      : border === 'spray-paint'
+        ? Math.max(2.5, bw * 0.45)
+        : Math.max(4, bw * 0.85);
+    const gap = border === 'dots-big' ? sz * 2.2 : border === 'spray-paint' ? sz * 2.4 : sz * 2.0;
+
+    if (border === 'dots-gold') {
+      dotPass(0, sz, [0.1, gap], 0, '#ffd200');
+      dotPass(0, sz * 0.72, [0.1, gap], gap / 2, '#fff3b0');
+    } else if (border === 'dots-neon') {
+      ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 10;
+      dotPass(0, sz, [0.1, gap], 0, '#00f0ff');
+      ctx.shadowColor = '#ff007f';
+      dotPass(0, sz * 0.85, [0.1, gap], gap / 2, '#ff007f');
+    } else if (border === 'sakura-petal') {
+      dotPass(0, sz, [2, gap], 0, '#f9a8d4');
+      dotPass(2, sz * 0.65, [1.5, gap * 1.3], gap / 3, '#fce7f3');
+    } else if (border === 'star-dust') {
+      ctx.shadowColor = '#fde047'; ctx.shadowBlur = 8;
+      dotPass(0, sz * 0.8, [0.1, gap * 1.1], 0, '#fde047');
+      dotPass(-1.5, sz * 0.55, [0.1, gap * 0.9], gap / 2, '#ffffff');
+    } else if (border === 'spray-paint' || border === 'brush-splatter') {
+      dotPass(0, sz, [0.1, gap], 0, col1);
+      dotPass(3, sz * 0.7, [0.1, gap * 1.35], gap * 0.4, col2);
+      dotPass(-2.5, sz * 0.55, [0.1, gap * 1.6], gap * 0.75, '#ffffffcc');
+    } else {
+      dotPass(0, sz, [0.1, gap], 0, col1);
+      dotPass(0, sz * 0.82, [0.1, gap], gap / 2, col2);
     }
     ctx.restore();
     return;
   }
+
+  applyShapeClip(ctx, shape, w, h, radiusPct);
+  const _unusedTick = tick; void _unusedTick;
 
   if (border === 'dashed' || border === 'film-strip' || border === 'washi-tape' || border === 'crayon') ctx.setLineDash([12, 7]);
   else if (border === 'dotted' || border === 'dots-ring' || border === 'chalk') ctx.setLineDash([3, 7]);
