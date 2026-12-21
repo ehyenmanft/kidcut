@@ -73,6 +73,7 @@ struct OverlayContext {
     btn_zone: windows_sys::Win32::Foundation::HWND,
     btn_cam: windows_sys::Win32::Foundation::HWND,
     btn_voz: windows_sys::Win32::Foundation::HWND,
+    status_label: windows_sys::Win32::Foundation::HWND,
     cam_enabled: std::sync::atomic::AtomicBool,
     voz_enabled: std::sync::atomic::AtomicBool,
 }
@@ -93,6 +94,8 @@ const ID_BTN_FOLDER: usize = 1006;
 const ID_BTN_EDITOR: usize = 1007;
 #[cfg(windows)]
 const ID_BTN_HIDE: usize = 1008;
+#[cfg(windows)]
+const ID_LBL_STATUS: usize = 1009;
 #[cfg(windows)]
 const ID_TRAY_SHOW: usize = 2001;
 #[cfg(windows)]
@@ -170,14 +173,24 @@ fn run_overlay_loop(
         DispatchMessageW, GetCursorPos, GetMessageW, GetSystemMetrics, GetWindowLongPtrW,
         IsWindowVisible, LoadCursorW, LoadIconW, LoadImageW, PostQuitMessage, RegisterClassW,
         SendMessageW, SetForegroundWindow, SetWindowDisplayAffinity, SetWindowLongPtrW,
-        ShowWindow, TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW, GWLP_USERDATA,
-        HTCAPTION, IDC_ARROW, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTSIZE, LR_LOADFROMFILE,
-        MF_SEPARATOR, MF_STRING, MSG, SM_CXSCREEN, SW_HIDE, SW_SHOW, TPM_BOTTOMALIGN,
-        TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_NCHITTEST, WM_RBUTTONUP,
-        WM_SETICON, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+        SetWindowTextW, ShowWindow, TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW,
+        GWLP_USERDATA, HTCAPTION, IDC_ARROW, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTSIZE,
+        LR_LOADFROMFILE, MF_SEPARATOR, MF_STRING, MSG, SM_CXSCREEN, SW_HIDE, SW_SHOW,
+        TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_NCHITTEST,
+        WM_RBUTTONUP, WM_SETICON, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW, WS_EX_TOPMOST, WS_POPUP,
+        WS_VISIBLE,
     };
     const ICON_SMALL: usize = 0;
     const ICON_BIG: usize = 1;
+    const WM_CTLCOLORSTATIC: u32 = 0x0138;
+    const SS_CENTER: u32 = 0x0001;
+    const SS_CENTERIMAGE: u32 = 0x0200;
+
+    unsafe fn set_status(ctx: &OverlayContext, msg: &str) {
+        let wide = to_wide(msg);
+        SetWindowTextW(ctx.status_label, wide.as_ptr());
+        InvalidateRect(ctx.status_label, std::ptr::null(), 1);
+    }
 
     unsafe fn add_tray_icon(hwnd: HWND, hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON) {
         let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
@@ -235,28 +248,28 @@ fn run_overlay_loop(
         let id = dis.ctl_id as usize;
         let is_pressed = (dis.item_state & 0x0001) != 0;
 
-        let (icon, state_opt): (&str, Option<bool>) = match id {
+        let (icon, label, state_opt): (&str, &str, Option<bool>) = match id {
             ID_BTN_REC => {
                 let on = ctx.recorder.status().0;
-                (if on { "■" } else { "●" }, Some(on))
+                (if on { "■" } else { "●" }, if on { "STOP" } else { "REC" }, Some(on))
             }
             ID_BTN_ZONE => {
                 let on = ctx.recorder.get_region().is_some();
-                ("⊞", Some(on))
+                ("⊞", "ZONA", Some(on))
             }
             ID_BTN_CAM => {
                 let on = ctx.cam_enabled.load(Ordering::Relaxed);
-                ("📷", Some(on))
+                ("📷", "CAM", Some(on))
             }
             ID_BTN_VOZ => {
                 let on = ctx.voz_enabled.load(Ordering::Relaxed);
-                ("🎙", Some(on))
+                ("🎙", "VOZ", Some(on))
             }
-            ID_BTN_SHOT => ("📸", None),
-            ID_BTN_FOLDER => ("📁", None),
-            ID_BTN_EDITOR => ("✂", None),
-            ID_BTN_HIDE => ("✖", None),
-            _ => ("?", None),
+            ID_BTN_SHOT => ("📸", "FOTO", None),
+            ID_BTN_FOLDER => ("📁", "VER", None),
+            ID_BTN_EDITOR => ("✂", "EDIT", None),
+            ID_BTN_HIDE => ("✖", "OCUL", None),
+            _ => ("?", "?", None),
         };
 
         let (bg_col, border_col, dot_col) = match state_opt {
@@ -298,32 +311,54 @@ fn run_overlay_loop(
             DeleteObject(dot_pen as _);
         }
 
-        // Draw crisp centered icon
-        let face = to_wide("Segoe UI Emoji");
-        let font = CreateFontW(
-            18, 0, 0, 0, FW_BOLD as i32, 0, 0, 0, 1, 0, 0, 0, 0, face.as_ptr(),
+        // Draw crisp centered icon (top) + short label (bottom)
+        let icon_face = to_wide("Segoe UI Emoji");
+        let icon_font = CreateFontW(
+            18, 0, 0, 0, FW_BOLD as i32, 0, 0, 0, 1, 0, 0, 0, 0, icon_face.as_ptr(),
         );
-        let old_font = SelectObject(hdc, font as _);
+        let old_font = SelectObject(hdc, icon_font as _);
         SetBkMode(hdc, TRANSPARENT as i32);
         SetTextColor(hdc, COL_TEXT);
 
-        let mut text = to_wide(icon);
-        let mut trc = RECT {
+        let press_off = if is_pressed { 1 } else { 0 };
+        let mut icon_text = to_wide(icon);
+        let mut icon_rc = RECT {
             left: rc.left,
-            top: rc.top + if is_pressed { 1 } else { 0 },
-            right: rc.right - if dot_col.is_some() { 5 } else { 0 },
-            bottom: rc.bottom,
+            top: rc.top + 3 + press_off,
+            right: rc.right - if dot_col.is_some() { 4 } else { 0 },
+            bottom: rc.bottom - 16 + press_off,
         };
         DrawTextW(
             hdc,
-            text.as_mut_ptr(),
+            icon_text.as_mut_ptr(),
             -1,
-            &mut trc,
+            &mut icon_rc,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE,
         );
-
         SelectObject(hdc, old_font);
-        DeleteObject(font as _);
+        DeleteObject(icon_font as _);
+
+        let lbl_face = to_wide("Segoe UI");
+        let lbl_font = CreateFontW(
+            11, 0, 0, 0, FW_BOLD as i32, 0, 0, 0, 1, 0, 0, 0, 0, lbl_face.as_ptr(),
+        );
+        let old_lbl_font = SelectObject(hdc, lbl_font as _);
+        let mut lbl_text = to_wide(label);
+        let mut lbl_rc = RECT {
+            left: rc.left,
+            top: rc.bottom - 17 + press_off,
+            right: rc.right,
+            bottom: rc.bottom - 3 + press_off,
+        };
+        DrawTextW(
+            hdc,
+            lbl_text.as_mut_ptr(),
+            -1,
+            &mut lbl_rc,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+        SelectObject(hdc, old_lbl_font);
+        DeleteObject(lbl_font as _);
     }
 
     unsafe extern "system" fn wnd_proc(
@@ -350,6 +385,12 @@ fn run_overlay_loop(
                 }
                 0
             }
+            WM_CTLCOLORSTATIC => {
+                let hdc = wparam as windows_sys::Win32::Graphics::Gdi::HDC;
+                SetBkMode(hdc, TRANSPARENT as i32);
+                SetTextColor(hdc, 0x0000D2FF); // arcade gold BGR
+                CreateSolidBrush(COL_BAR_BG) as LRESULT
+            }
             WM_COMMAND => {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut OverlayContext;
                 if !ptr.is_null() {
@@ -360,25 +401,47 @@ fn run_overlay_loop(
                             let (is_rec, _, _, _) = ctx.recorder.status();
                             if is_rec {
                                 ctx.recorder.stop();
+                                set_status(ctx, "Detenido: guardando y mezclando video MP4...");
                             } else {
                                 let use_cam = ctx.cam_enabled.load(std::sync::atomic::Ordering::Relaxed);
-                                let _ = ctx
+                                match ctx
                                     .recorder
-                                    .start_with_options(&ctx.ffmpeg, 30, true, true, use_cam, true);
+                                    .start_with_options(&ctx.ffmpeg, 30, true, true, use_cam, true)
+                                {
+                                    Ok(()) => {
+                                        let cam_txt = if use_cam { " + camara" } else { "" };
+                                        set_status(ctx, &format!("Grabando pantalla (30 FPS + audio + voz{})...", cam_txt));
+                                    }
+                                    Err(e) => {
+                                        set_status(ctx, &format!("Error al grabar: {}", e));
+                                    }
+                                }
                             }
                             InvalidateRect(ctx.btn_rec, std::ptr::null(), 1);
                         }
                         ID_BTN_ZONE => {
                             if ctx.recorder.get_region().is_some() {
                                 ctx.recorder.set_region(None);
-                            } else if let Some(r) = crate::region_picker::pick_region_interactive() {
-                                ctx.recorder.set_region(Some(r));
+                                set_status(ctx, "Zona quitada: grabando pantalla completa");
+                            } else {
+                                set_status(ctx, "Arrastra en pantalla para elegir zona (ESC cancela)...");
+                                if let Some(r) = crate::region_picker::pick_region_interactive() {
+                                    ctx.recorder.set_region(Some(r));
+                                    set_status(ctx, &format!("Zona activa: {}x{} en ({}, {})", r.width, r.height, r.x, r.y));
+                                } else {
+                                    set_status(ctx, "Seleccion de zona cancelada");
+                                }
                             }
                             InvalidateRect(ctx.btn_zone, std::ptr::null(), 1);
                         }
                         ID_BTN_CAM => {
                             let next = !ctx.cam_enabled.load(std::sync::atomic::Ordering::Relaxed);
                             ctx.cam_enabled.store(next, std::sync::atomic::Ordering::Relaxed);
+                            set_status(ctx, if next {
+                                "Camara PiP ACTIVADA (se incluira al grabar)"
+                            } else {
+                                "Camara PiP DESACTIVADA"
+                            });
                             InvalidateRect(ctx.btn_cam, std::ptr::null(), 1);
                         }
                         ID_BTN_VOZ => {
@@ -388,6 +451,7 @@ fn run_overlay_loop(
                                     .current_dir(ctx.paths.base_dir.join("voz"))
                                     .spawn();
                                 ctx.voz_enabled.store(true, std::sync::atomic::Ordering::Relaxed);
+                                set_status(ctx, "Abriendo KidNoez (mejora de voz en vivo)...");
                             } else {
                                 let next = !ctx.voz_enabled.load(std::sync::atomic::Ordering::Relaxed);
                                 ctx.voz_enabled.store(next, std::sync::atomic::Ordering::Relaxed);
@@ -395,19 +459,30 @@ fn run_overlay_loop(
                                     .unwrap_or_default();
                                 cfg.on = next;
                                 let _ = cfg.save_to(&ctx.paths.kidnoez_ini);
+                                set_status(ctx, if next {
+                                    "KidNoez (VOZ) ACTIVADO"
+                                } else {
+                                    "KidNoez (VOZ) DESACTIVADO"
+                                });
                             }
                             InvalidateRect(ctx.btn_voz, std::ptr::null(), 1);
                         }
                         ID_BTN_SHOT => {
-                            let _ = ctx.recorder.take_screenshot(&ctx.ffmpeg);
+                            set_status(ctx, "Tomando captura PNG de pantalla...");
+                            match ctx.recorder.take_screenshot(&ctx.ffmpeg) {
+                                Ok(_) => set_status(ctx, "Captura PNG guardada en KidCut_Grabaciones"),
+                                Err(e) => set_status(ctx, &format!("Error captura: {}", e)),
+                            }
                         }
                         ID_BTN_FOLDER => {
+                            set_status(ctx, "Abriendo carpeta de grabaciones...");
                             let _ = crate::launcher::reveal_in_explorer(
                                 ctx.recorder.recordings_dir(),
                                 &ctx.paths.exports_dir,
                             );
                         }
                         ID_BTN_EDITOR => {
+                            set_status(ctx, "Abriendo editor KidCut...");
                             crate::launcher::open_in_browser(&ctx.editor_url);
                         }
                         ID_BTN_HIDE => {
@@ -506,8 +581,8 @@ fn run_overlay_loop(
         };
         RegisterClassW(&wc);
 
-        let bar_w = 408;
-        let bar_h = 46;
+        let bar_w = 446;
+        let bar_h = 80;
         let screen_w = GetSystemMetrics(SM_CXSCREEN);
         let pos_x = (screen_w - bar_w) / 2;
         let pos_y = 14;
@@ -544,8 +619,8 @@ fn run_overlay_loop(
                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                 x,
                 6,
-                44,
-                34,
+                48,
+                46,
                 hwnd,
                 id as _,
                 hinstance,
@@ -559,13 +634,35 @@ fn run_overlay_loop(
                 .unwrap_or(false);
 
         let btn_rec = make_btn(8, ID_BTN_REC);
-        let btn_zone = make_btn(58, ID_BTN_ZONE);
-        let btn_cam = make_btn(108, ID_BTN_CAM);
-        let btn_voz = make_btn(158, ID_BTN_VOZ);
-        let _ = make_btn(214, ID_BTN_SHOT);
-        let _ = make_btn(264, ID_BTN_FOLDER);
-        let _ = make_btn(314, ID_BTN_EDITOR);
-        let _ = make_btn(360, ID_BTN_HIDE);
+        let btn_zone = make_btn(62, ID_BTN_ZONE);
+        let btn_cam = make_btn(116, ID_BTN_CAM);
+        let btn_voz = make_btn(170, ID_BTN_VOZ);
+        let _ = make_btn(230, ID_BTN_SHOT);
+        let _ = make_btn(284, ID_BTN_FOLDER);
+        let _ = make_btn(338, ID_BTN_EDITOR);
+        let _ = make_btn(392, ID_BTN_HIDE);
+
+        let static_cls = to_wide("STATIC");
+        let init_status = to_wide("Listo — pulsa un boton para iniciar");
+        let status_label = CreateWindowExW(
+            0,
+            static_cls.as_ptr(),
+            init_status.as_ptr(),
+            WS_CHILD | WS_VISIBLE | SS_CENTER | SS_CENTERIMAGE,
+            8,
+            56,
+            bar_w - 16,
+            20,
+            hwnd,
+            ID_LBL_STATUS as _,
+            hinstance,
+            std::ptr::null(),
+        );
+        let st_face = to_wide("Segoe UI");
+        let st_font = CreateFontW(
+            13, 0, 0, 0, FW_BOLD as i32, 0, 0, 0, 1, 0, 0, 0, 0, st_face.as_ptr(),
+        );
+        SendMessageW(status_label, 0x0030 /* WM_SETFONT */, st_font as usize, 1);
 
         let ctx = Box::new(OverlayContext {
             paths,
@@ -576,6 +673,7 @@ fn run_overlay_loop(
             btn_zone,
             btn_cam,
             btn_voz,
+            status_label,
             cam_enabled: std::sync::atomic::AtomicBool::new(false),
             voz_enabled: std::sync::atomic::AtomicBool::new(voz_initial_on),
         });
