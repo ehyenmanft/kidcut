@@ -9,15 +9,19 @@ pub const CAMERA_SHAPES: &[&str] = &[
     "diamond", "star", "heart", "blob", "pill",
 ];
 
-/// 34 distinct camera border & studio frame styles.
+/// 50 distinct customizable camera border & studio frame styles.
 pub const CAMERA_BORDERS: &[&str] = &[
     "none", "solid", "double", "triple", "dashed", "dotted",
     "neon-cyan", "neon-magenta", "neon-gold", "neon-green", "neon-purple",
+    "neon-red", "neon-blue", "neon-orange",
     "gradient-sunset", "gradient-cyber", "gradient-aurora", "gradient-fire",
-    "gradient-ice", "gradient-gold", "gradient-rainbow",
-    "brush", "sketch", "arcade-pixel", "comic", "glass", "shadow-lift",
-    "inner-glow", "bevel", "vintage-frame", "film-strip", "hud-corner",
-    "reticle", "brackets", "wave", "zigzag", "ring-split",
+    "gradient-ice", "gradient-gold", "gradient-rainbow", "gradient-ocean",
+    "gradient-forest", "gradient-berry",
+    "brush", "brush-soft", "sketch", "comic", "arcade-pixel", "glass",
+    "shadow-lift", "inner-glow", "bevel", "vintage-frame", "film-strip",
+    "hud-corner", "reticle", "brackets", "wave", "zigzag", "ring-split",
+    "chrome", "copper", "rose-gold", "hologram", "polaroid", "stamp",
+    "scallop", "dots-ring", "glitch-rgb",
 ];
 
 pub const CAMERA_FILTERS: &[&str] = &[

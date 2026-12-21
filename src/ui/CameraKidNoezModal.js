@@ -13,7 +13,17 @@
 import { audioEngine } from '../engine/AudioEngine.js';
 import { nativeFetch } from '../engine/NativeBridge.js';
 import {
+  applyShapeClip,
+  bgSwatchCss,
+  BORDER_STYLES,
+  CAMERA_SHAPES,
+  drawFrameBorder,
+  drawVirtualBackground,
+  VIRTUAL_BACKGROUNDS
+} from '../engine/CameraStyles.js';
+import {
   drawSegmentedPerson,
+  drawVideoCover,
   ensureSegmenterLoaded,
   isSegmenterReady,
   updatePersonMask
@@ -21,119 +31,6 @@ import {
 import { showToast } from './Toast.js';
 
 const EQ_LABELS = ['60', '250', '1K', '4K', '12K'];
-
-export const BORDER_STYLES = [
-  'none', 'solid', 'double', 'triple', 'dashed', 'dotted',
-  'neon-cyan', 'neon-magenta', 'neon-gold', 'neon-green', 'neon-purple',
-  'gradient-sunset', 'gradient-cyber', 'gradient-aurora', 'gradient-fire',
-  'gradient-ice', 'gradient-gold', 'gradient-rainbow',
-  'brush', 'sketch', 'arcade-pixel', 'comic', 'glass', 'shadow-lift',
-  'inner-glow', 'bevel', 'vintage-frame', 'film-strip', 'hud-corner',
-  'reticle', 'brackets', 'wave', 'zigzag', 'ring-split'
-];
-
-export const VIRTUAL_BACKGROUNDS = [
-  { id: 'none', label: 'Ninguno', css: '#120d26' },
-  { id: 'blur', label: 'Desenfoque', css: 'radial-gradient(circle, #394867, #14274e)' },
-  { id: 'sunset', label: 'Atardecer', css: 'linear-gradient(135deg, #f72585, #7209b7, #3a0ca3)' },
-  { id: 'synthwave', label: 'Synthwave', css: 'linear-gradient(180deg, #120458 0%, #ff007f 55%, #ffd200 100%)' },
-  { id: 'galaxy', label: 'Galaxia', css: 'radial-gradient(circle at 30% 30%, #7b2cbf, #10002b 70%)' },
-  { id: 'matrix', label: 'Matrix', css: 'linear-gradient(180deg, #001a00, #003b00 50%, #00ff41)' },
-  { id: 'ocean', label: 'Océano', css: 'linear-gradient(180deg, #0077b6, #023e8a, #03045e)' },
-  { id: 'forest', label: 'Bosque', css: 'linear-gradient(180deg, #2d6a4f, #1b4332, #081c15)' },
-  { id: 'aurora', label: 'Aurora', css: 'linear-gradient(135deg, #0f2027, #2c5364, #39ff14)' },
-  { id: 'neon-grid', label: 'Grid Neón', css: 'linear-gradient(135deg, #050512, #00f0ff 50%, #ff007f)' },
-  { id: 'pixel-sky', label: 'Cielo 8-Bit', css: 'linear-gradient(180deg, #3a86ff, #8ecae6)' },
-  { id: 'arcade', label: 'Arcade', css: 'linear-gradient(135deg, #ffbe0b, #fb5607, #8338ec)' },
-  { id: 'cyber-city', label: 'Cyber City', css: 'linear-gradient(180deg, #1a103c, #f72585, #4cc9f0)' },
-  { id: 'fire', label: 'Fuego', css: 'linear-gradient(180deg, #370617, #dc2f02, #faa307)' },
-  { id: 'ice', label: 'Hielo', css: 'linear-gradient(135deg, #caf0f8, #00b4d8, #03045e)' },
-  { id: 'gold', label: 'Oro Retro', css: 'linear-gradient(135deg, #432818, #bb9457, #ffd200)' },
-  { id: 'noir', label: 'Noir', css: 'linear-gradient(135deg, #000000, #343a40, #adb5bd)' },
-  { id: 'lavender', label: 'Lavanda', css: 'linear-gradient(135deg, #cdb4db, #a2d2ff)' },
-  { id: 'retro-tv', label: 'TV Retro', css: 'repeating-linear-gradient(0deg, #1a1a2e, #1a1a2e 4px, #16213e 4px, #16213e 8px)' },
-  { id: 'desert', label: 'Desierto', css: 'linear-gradient(180deg, #f4a261, #e76f51, #6d2e46)' },
-  { id: 'sakura', label: 'Sakura', css: 'linear-gradient(135deg, #ffcad4, #f4acb7, #9d8189)' },
-  { id: 'volcano', label: 'Volcán', css: 'radial-gradient(circle at 50% 80%, #ff4500, #2b0909 75%)' },
-  { id: 'space', label: 'Espacio', css: 'radial-gradient(circle, #1f2937, #020617)' },
-  { id: 'studio', label: 'Estudio', css: 'linear-gradient(135deg, #1e293b, #334155, #0f172a)' }
-];
-
-function applyShapeClip(ctx, shape, w, h, radiusPct) {
-  const cx = w / 2;
-  const cy = h / 2;
-  const r = Math.min(w, h) * 0.42;
-  const rad = (radiusPct / 100) * r;
-  ctx.beginPath();
-  switch (shape) {
-    case 'circle':
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      break;
-    case 'rounded':
-      ctx.roundRect(cx - r * 1.12, cy - r * 0.88, r * 2.24, r * 1.76, rad);
-      break;
-    case 'square':
-      ctx.roundRect(cx - r, cy - r, r * 2, r * 2, Math.min(rad, 8));
-      break;
-    case 'pill':
-      ctx.roundRect(cx - r * 1.15, cy - r * 0.68, r * 2.3, r * 1.36, r * 0.68);
-      break;
-    case 'diamond':
-      ctx.moveTo(cx, cy - r);
-      ctx.lineTo(cx + r, cy);
-      ctx.lineTo(cx, cy + r);
-      ctx.lineTo(cx - r, cy);
-      ctx.closePath();
-      break;
-    case 'hexagon':
-    case 'octagon': {
-      const sides = shape === 'hexagon' ? 6 : 8;
-      for (let i = 0; i < sides; i++) {
-        const a = (i * Math.PI * 2) / sides - Math.PI / 2;
-        const x = cx + Math.cos(a) * r;
-        const y = cy + Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      break;
-    }
-    case 'star': {
-      for (let i = 0; i < 10; i++) {
-        const rr = i % 2 === 0 ? r : r * 0.48;
-        const a = (i * Math.PI) / 5 - Math.PI / 2;
-        const x = cx + Math.cos(a) * rr;
-        const y = cy + Math.sin(a) * rr;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      break;
-    }
-    case 'heart': {
-      const s = r * 0.94;
-      ctx.moveTo(cx, cy + s * 0.78);
-      ctx.bezierCurveTo(cx - s * 1.2, cy + s * 0.05, cx - s * 1.05, cy - s * 0.9, cx, cy - s * 0.25);
-      ctx.bezierCurveTo(cx + s * 1.05, cy - s * 0.9, cx + s * 1.2, cy + s * 0.05, cx, cy + s * 0.78);
-      ctx.closePath();
-      break;
-    }
-    case 'blob': {
-      for (let i = 0; i <= 36; i++) {
-        const a = (i / 36) * Math.PI * 2;
-        const mod = 1 + 0.12 * Math.sin(a * 3) + 0.07 * Math.cos(a * 5);
-        const x = cx + Math.cos(a) * r * 0.9 * mod;
-        const y = cy + Math.sin(a) * r * 0.9 * mod;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      break;
-    }
-    default:
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  }
-}
 
 function cssFilterFor(filter, brightness, contrast) {
   const base = `brightness(${brightness}%) contrast(${contrast}%)`;
@@ -146,68 +43,6 @@ function cssFilterFor(filter, brightness, contrast) {
     case 'cool': return `${base} hue-rotate(185deg) saturate(0.85)`;
     default: return base;
   }
-}
-
-function drawStudioBorder(ctx, border, shape, w, h, bw, radiusPct) {
-  if (border === 'none' || bw <= 0) return;
-  ctx.save();
-  applyShapeClip(ctx, shape, w, h, radiusPct);
-
-  const grad = (stops) => {
-    const g = ctx.createLinearGradient(0, 0, w, h);
-    stops.forEach(([pos, col]) => g.addColorStop(pos, col));
-    return g;
-  };
-
-  ctx.lineWidth = bw;
-  ctx.strokeStyle = '#ffd200';
-  ctx.shadowBlur = 0;
-
-  if (border === 'dashed' || border === 'film-strip') ctx.setLineDash([12, 7]);
-  else if (border === 'dotted') ctx.setLineDash([3, 6]);
-  else if (border === 'ring-split') ctx.setLineDash([45, 16]);
-  else if (border === 'hud-corner' || border === 'brackets') ctx.setLineDash([32, 95]);
-  else if (border === 'wave') ctx.setLineDash([16, 4]);
-  else if (border === 'zigzag') ctx.setLineDash([8, 4]);
-  else if (border === 'arcade-pixel') ctx.setLineDash([6, 2]);
-
-  if (border === 'neon-cyan') { ctx.strokeStyle = '#00f0ff'; ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 16; }
-  else if (border === 'neon-magenta') { ctx.strokeStyle = '#ff007f'; ctx.shadowColor = '#ff007f'; ctx.shadowBlur = 16; }
-  else if (border === 'neon-gold') { ctx.strokeStyle = '#ffd200'; ctx.shadowColor = '#ffd200'; ctx.shadowBlur = 16; }
-  else if (border === 'neon-green') { ctx.strokeStyle = '#39ff14'; ctx.shadowColor = '#39ff14'; ctx.shadowBlur = 16; }
-  else if (border === 'neon-purple') { ctx.strokeStyle = '#9d4edd'; ctx.shadowColor = '#9d4edd'; ctx.shadowBlur = 16; }
-  else if (border === 'gradient-sunset') ctx.strokeStyle = grad([[0, '#f72585'], [0.5, '#7209b7'], [1, '#ffd200']]);
-  else if (border === 'gradient-cyber') ctx.strokeStyle = grad([[0, '#00f0ff'], [1, '#ff007f']]);
-  else if (border === 'gradient-aurora') ctx.strokeStyle = grad([[0, '#39ff14'], [0.5, '#00f0ff'], [1, '#7b2cbf']]);
-  else if (border === 'gradient-fire') ctx.strokeStyle = grad([[0, '#faa307'], [0.5, '#dc2f02'], [1, '#6a040f']]);
-  else if (border === 'gradient-ice') ctx.strokeStyle = grad([[0, '#caf0f8'], [1, '#0077b6']]);
-  else if (border === 'gradient-gold') ctx.strokeStyle = grad([[0, '#fff3b0'], [0.5, '#ffd200'], [1, '#b8860b']]);
-  else if (border === 'gradient-rainbow') ctx.strokeStyle = grad([[0, '#ff0000'], [0.25, '#ffd200'], [0.5, '#39ff14'], [0.75, '#00f0ff'], [1, '#ff007f']]);
-  else if (border === 'brush') { ctx.strokeStyle = '#f72585'; ctx.lineWidth = bw + 2; }
-  else if (border === 'sketch') ctx.strokeStyle = '#f0e6ff';
-  else if (border === 'comic') ctx.strokeStyle = '#000000';
-  else if (border === 'glass') ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-  else if (border === 'shadow-lift') { ctx.strokeStyle = '#222'; ctx.shadowColor = '#000'; ctx.shadowBlur = 18; }
-  else if (border === 'inner-glow') { ctx.strokeStyle = 'rgba(0,240,255,0.85)'; ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 10; }
-  else if (border === 'bevel') ctx.strokeStyle = grad([[0, '#ffffff'], [1, '#333333']]);
-  else if (border === 'vintage-frame') ctx.strokeStyle = '#d4a373';
-  else if (border === 'reticle') ctx.strokeStyle = '#39ff14';
-  else if (border === 'brackets') ctx.strokeStyle = '#00f0ff';
-  else if (border === 'hud-corner') ctx.strokeStyle = '#ffd200';
-  ctx.stroke();
-
-  if (border === 'double' || border === 'triple') {
-    ctx.setLineDash([]);
-    ctx.lineWidth = Math.max(1, bw * 0.4);
-    ctx.strokeStyle = '#0d0a1a';
-    ctx.stroke();
-    if (border === 'triple') {
-      ctx.lineWidth = Math.max(1, bw * 0.2);
-      ctx.strokeStyle = '#00f0ff';
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
 }
 
 export function setupCameraKidNoezModal(options = {}) {
@@ -238,6 +73,8 @@ export function setupCameraKidNoezModal(options = {}) {
   const shapeSel = document.getElementById('ck-cam-shape');
   const borderSel = document.getElementById('ck-cam-border');
   const filterSel = document.getElementById('ck-cam-filter');
+  const col1Input = document.getElementById('ck-cam-col1');
+  const col2Input = document.getElementById('ck-cam-col2');
   const mirrorChk = document.getElementById('ck-cam-mirror');
   const angleRange = document.getElementById('ck-cam-angle');
   const angleVal = document.getElementById('ck-cam-angle-val');
@@ -289,7 +126,7 @@ export function setupCameraKidNoezModal(options = {}) {
               class="ck-bg-swatch ${bg.id === selectedBg ? 'active' : ''}"
               data-bg="${bg.id}"
               title="${bg.label}"
-              style="background: ${bg.css};">
+              style="background: ${bgSwatchCss(bg)};">
         <span>${bg.label}</span>
       </button>
     `).join('');
@@ -298,13 +135,9 @@ export function setupCameraKidNoezModal(options = {}) {
       btn.addEventListener('click', () => {
         selectedBg = btn.dataset.bg;
         if (useBgChk) useBgChk.checked = selectedBg !== 'none';
-        if (previewWrap) {
-          const found = VIRTUAL_BACKGROUNDS.find(b => b.id === selectedBg);
-          previewWrap.style.background = found ? found.css : '#120d26';
-        }
         bgGrid.querySelectorAll('.ck-bg-swatch').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        if (!mediaStream) drawPreviewFrame();
+        if (!mediaStream) drawPreviewFrame(performance.now());
       });
     });
   }
@@ -324,12 +157,15 @@ export function setupCameraKidNoezModal(options = {}) {
     }
   }
 
-  function drawPreviewFrame() {
+  function drawPreviewFrame(tick = 0) {
     if (!previewCanvas) return;
     const ctx = previewCanvas.getContext('2d');
     const w = previewCanvas.width;
     const h = previewCanvas.height;
     ctx.clearRect(0, 0, w, h);
+
+    // Keep outer stage dark/neutral so wallpaper stays ONLY INSIDE the framed area!
+    if (previewWrap) previewWrap.style.background = 'repeating-conic-gradient(#1f2430 0% 25%, #141821 0% 50%) 50% / 16px 16px';
 
     const shape = shapeSel.value || 'circle';
     const border = borderSel.value || 'solid';
@@ -341,6 +177,9 @@ export function setupCameraKidNoezModal(options = {}) {
     const brightness = parseInt(briRange?.value || '100', 10);
     const contrast = parseInt(conRange?.value || '100', 10);
     const useBg = !!(useBgChk?.checked && selectedBg !== 'none');
+    const bgSpec = VIRTUAL_BACKGROUNDS.find(b => b.id === selectedBg) || VIRTUAL_BACKGROUNDS[0];
+    const c1 = col1Input?.value || '#a5b4fc';
+    const c2 = col2Input?.value || '#f72585';
 
     ctx.save();
     ctx.translate(w / 2, h / 2);
@@ -355,49 +194,34 @@ export function setupCameraKidNoezModal(options = {}) {
       const cssF = cssFilterFor(filter, brightness, contrast);
       if (useBg && isSegmenterReady()) {
         updatePersonMask(videoEl, mirror);
-        if (selectedBg === 'blur') {
+        if (bgSpec.type === 'blur') {
           ctx.save();
-          ctx.filter = 'blur(12px)';
-          if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-          ctx.drawImage(videoEl, 0, 0, w, h);
+          ctx.filter = `blur(${bgSpec.blur || 13}px)`;
+          drawVideoCover(ctx, videoEl, w, h, mirror);
           ctx.restore();
+        } else if (bgSpec.type !== 'transparent') {
+          drawVirtualBackground(ctx, selectedBg, w, h, tick);
         }
-        const drew = drawSegmentedPerson(ctx, videoEl, w, h, mirror, cssF);
-        if (!drew) {
-          ctx.save();
-          ctx.filter = cssF;
-          if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-          ctx.drawImage(videoEl, 0, 0, w, h);
-          ctx.restore();
-        }
+        drawSegmentedPerson(ctx, videoEl, w, h, mirror, cssF);
       } else {
         ctx.save();
         if (filter === 'pixel') {
-          const tmpW = 64;
-          const tmpH = 48;
+          const tmpW = 64, tmpH = 48;
           ctx.imageSmoothingEnabled = false;
-          ctx.filter = 'none';
-          if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-          ctx.drawImage(videoEl, 0, 0, tmpW, tmpH);
+          drawVideoCover(ctx, videoEl, tmpW, tmpH, mirror);
           ctx.drawImage(previewCanvas, 0, 0, tmpW, tmpH, 0, 0, w, h);
         } else {
           ctx.filter = cssF;
-          if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-          ctx.drawImage(videoEl, 0, 0, w, h);
+          drawVideoCover(ctx, videoEl, w, h, mirror);
         }
         ctx.restore();
       }
-    } else {
-      ctx.fillStyle = '#18132d';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#9b8ec4';
-      ctx.font = 'bold 13px "Segoe UI", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Pulsa "ACTIVAR CÁMARA" para iniciar', w / 2, h / 2);
+    } else if (bgSpec.type !== 'transparent') {
+      drawVirtualBackground(ctx, selectedBg, w, h, tick);
     }
     ctx.restore();
 
-    drawStudioBorder(ctx, border, shape, w, h, bw, radiusPct);
+    drawFrameBorder(ctx, border, shape, w, h, bw, radiusPct, c1, c2, tick);
     ctx.restore();
 
     if (mediaStream) {
@@ -449,8 +273,9 @@ export function setupCameraKidNoezModal(options = {}) {
   bindRangeLabel(conRange, conVal, '%');
   bindRangeLabel(sizeRange, sizeVal, '%');
 
-  [shapeSel, borderSel, filterSel, mirrorChk, useBgChk].forEach(el => {
-    if (el) el.addEventListener('change', () => { if (!mediaStream) drawPreviewFrame(); });
+  [shapeSel, borderSel, filterSel, mirrorChk, useBgChk, col1Input, col2Input].forEach(el => {
+    if (el) el.addEventListener('change', () => { if (!mediaStream) drawPreviewFrame(performance.now()); });
+    if (el && el.type === 'color') el.addEventListener('input', () => { if (!mediaStream) drawPreviewFrame(performance.now()); });
   });
 
   tabButtons.forEach(btn => {
@@ -524,7 +349,7 @@ export function setupCameraKidNoezModal(options = {}) {
       SizePercent: parseInt(sizeRange.value, 10),
       PosX: parseFloat(posXRange.value),
       PosY: parseFloat(posYRange.value),
-      Colors: (currentCameraStyle && currentCameraStyle.Colors) || ['#F72585', '#7209B7', '#3A0CA3']
+      Colors: [col1Input?.value || '#a5b4fc', col2Input?.value || '#f72585', '#3a0ca3']
     };
     try {
       const res = await nativeFetch('/api/camera/style', {
@@ -572,7 +397,7 @@ export function setupCameraKidNoezModal(options = {}) {
       const segData = await segRes.json();
       const avail = segData?.segmenter?.available;
       segStatusEl.textContent = avail
-        ? 'IA ONNX LISTA · 34 marcos · 24 fondos'
+        ? 'IA ONNX LISTA · 50 marcos · 50 fondos'
         : 'IA ONNX no encontrada en runtime/';
       segStatusEl.style.color = avail ? 'var(--color-green)' : 'var(--color-red)';
 
@@ -580,20 +405,18 @@ export function setupCameraKidNoezModal(options = {}) {
       const styleData = await styleRes.json();
       currentCameraStyle = styleData?.style || {
         Shape: 'circle', Border: 'solid', Filter: 'none',
-        Colors: ['#F72585', '#7209B7', '#3A0CA3'], Background: 'none',
+        Colors: ['#a5b4fc', '#f72585', '#3a0ca3'], Background: 'none',
         Mirror: false, PosX: 0.85, PosY: 0.8, SizePercent: 40, IsWide: false,
         BorderWidth: 4, CornerRadius: 18, Angle: 0, Brightness: 100, Contrast: 100, UseBackground: false
       };
 
       selectedBg = currentCameraStyle.Background || 'none';
-      if (useBgChk) useBgChk.checked = !!currentCameraStyle.UseBackground || selectedBg !== 'none';
-      if (previewWrap) {
-        const found = VIRTUAL_BACKGROUNDS.find(b => b.id === selectedBg);
-        previewWrap.style.background = found ? found.css : '#120d26';
-      }
+      if (useBgChk) useBgChk.checked = selectedBg !== 'none' && currentCameraStyle.UseBackground !== false;
+      if (col1Input && currentCameraStyle.Colors?.[0]) col1Input.value = currentCameraStyle.Colors[0];
+      if (col2Input && currentCameraStyle.Colors?.[1]) col2Input.value = currentCameraStyle.Colors[1];
       renderBackgroundSwatches();
 
-      renderSelectOptions(shapeSel, segData.shapes || ['circle'], currentCameraStyle.Shape);
+      renderSelectOptions(shapeSel, segData.shapes || CAMERA_SHAPES, currentCameraStyle.Shape);
       renderSelectOptions(borderSel, BORDER_STYLES, currentCameraStyle.Border);
       renderSelectOptions(filterSel, segData.filters || ['none'], currentCameraStyle.Filter);
       mirrorChk.checked = !!currentCameraStyle.Mirror;
