@@ -15,14 +15,20 @@ import { setupExportModal } from './ui/ExportModal.js';
 import { setupVoiceRecorder } from './ui/VoiceRecorder.js';
 import { setupConvertModal } from './ui/ConvertModal.js';
 import { setupCameraKidNoezModal } from './ui/CameraKidNoezModal.js';
+import { mountCameraBubble } from './ui/CameraBubble.js';
 import { setupShortcutsModal } from './ui/ShortcutsModal.js';
 import { setupAutoSave } from './ui/AutoSave.js';
 
 window.addEventListener('DOMContentLoaded', async () => {
   const params = new URLSearchParams(window.location.search);
-  const isStandaloneCamera = params.get('open') === 'camera';
+  const openParam = params.get('open');
 
-  if (isStandaloneCamera) {
+  if (openParam === 'bubble') {
+    await mountCameraBubble();
+    return;
+  }
+
+  if (openParam === 'camera') {
     // Lightweight standalone Camera Studio (NO CRT, camera-first with Config drawer)
     document.body.classList.remove('crt-active');
     document.body.classList.add('camera-standalone');
@@ -33,7 +39,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (splash) splash.classList.add('hidden');
     const appShell = document.getElementById('app');
     if (appShell) appShell.classList.add('hidden');
-    const modal = setupCameraKidNoezModal({ standalone: true });
+    const modal = setupCameraKidNoezModal({
+      standalone: true,
+      startConfigOpen: params.get('config') === '1'
+    });
     modal.open();
     return;
   }

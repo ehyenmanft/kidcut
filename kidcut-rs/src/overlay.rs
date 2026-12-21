@@ -5,6 +5,13 @@ use crate::config::AppPaths;
 use crate::ffmpeg::FfmpegEngine;
 use crate::recorder::ScreenRecorder;
 
+#[cfg(windows)]
+pub static REQUEST_OPEN_BUBBLE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+#[cfg(windows)]
+pub static HANDLE_BUBBLE_EXTERNALLY: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 /// Launches (or brings to front) the native Windows always-on-top floating recorder bar.
 /// Excluded from screen captures via `WDA_EXCLUDEFROMCAPTURE` so it never appears in recordings.
 /// Uses `WS_EX_APPWINDOW` so it stays visible on the Windows taskbar alongside the tray icon.
@@ -524,9 +531,13 @@ fn run_overlay_loop(
                             InvalidateRect(ctx.btn_cam, std::ptr::null(), 1);
                         }
                         ID_BTN_BG => {
-                            set_status(ctx, "Abriendo vista de camara y estudio...");
-                            let cam_url = format!("{}?open=camera", ctx.editor_url);
-                            crate::launcher::open_in_browser_sized(&cam_url, 760, 620);
+                            set_status(ctx, "Abriendo burbuja de camara (hover ⚙ para configurar)...");
+                            if HANDLE_BUBBLE_EXTERNALLY.load(std::sync::atomic::Ordering::Relaxed) {
+                                REQUEST_OPEN_BUBBLE.store(true, std::sync::atomic::Ordering::Relaxed);
+                            } else {
+                                let bubble_url = format!("{}?open=bubble", ctx.editor_url);
+                                crate::launcher::open_in_browser_sized(&bubble_url, 320, 320);
+                            }
                         }
                         ID_BTN_VOZ => {
                             let kidnoez_exe = ctx.paths.base_dir.join("voz").join("KidNoez.exe");

@@ -212,6 +212,7 @@ function drawStudioBorder(ctx, border, shape, w, h, bw, radiusPct) {
 
 export function setupCameraKidNoezModal(options = {}) {
   const isStandalone = !!options.standalone;
+  const startConfigOpen = !!options.startConfigOpen;
   const modal = document.getElementById('camera-kidnoez-modal');
   if (!modal) return { open: () => {}, close: () => {} };
 
@@ -270,8 +271,8 @@ export function setupCameraKidNoezModal(options = {}) {
   let mediaStream = null;
   let rafId = null;
 
-  // In standalone mode, open directly on clean camera view with Config panel collapsed
-  if (isStandalone && cfgPanel) {
+  // In standalone mode, open directly on clean camera view with Config panel collapsed unless config=1
+  if (isStandalone && cfgPanel && !startConfigOpen) {
     cfgPanel.classList.add('hidden');
   }
   if (toggleCfgBtn && cfgPanel) {
