@@ -8,6 +8,7 @@
 import { nativeFetch } from '../engine/NativeBridge.js';
 import {
   drawSegmentedPerson,
+  drawVideoCover,
   ensureSegmenterLoaded,
   isSegmenterReady,
   updatePersonMask
@@ -308,8 +309,7 @@ export async function mountCameraBubble() {
         if (style.Background === 'blur') {
           ctx.save();
           ctx.filter = 'blur(12px)';
-          if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-          ctx.drawImage(videoEl, 0, 0, w, h);
+          drawVideoCover(ctx, videoEl, w, h, mirror);
           ctx.restore();
         } else {
           fillBackground(w, h, style.Background);
@@ -317,15 +317,13 @@ export async function mountCameraBubble() {
         if (!drawSegmentedPerson(ctx, videoEl, w, h, mirror, cssF)) {
           ctx.save();
           ctx.filter = cssF;
-          if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-          ctx.drawImage(videoEl, 0, 0, w, h);
+          drawVideoCover(ctx, videoEl, w, h, mirror);
           ctx.restore();
         }
       } else {
         ctx.save();
         ctx.filter = cssF;
-        if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-        ctx.drawImage(videoEl, 0, 0, w, h);
+        drawVideoCover(ctx, videoEl, w, h, mirror);
         ctx.restore();
       }
     } else {

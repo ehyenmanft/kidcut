@@ -71,6 +71,32 @@ export function isSegmenterReady() {
 }
 
 /**
+ * Draws a video frame into a destination rect using CSS `object-fit: cover` center-crop
+ * so 16:9 / 4:3 webcams are never squashed inside square or circular bubbles.
+ */
+export function drawVideoCover(ctx, videoEl, dstW, dstH, mirror) {
+  const vw = videoEl.videoWidth || dstW;
+  const vh = videoEl.videoHeight || dstH;
+  const srcAspect = vw / vh;
+  const dstAspect = dstW / dstH;
+  let sx = 0, sy = 0, sw = vw, sh = vh;
+  if (srcAspect > dstAspect) {
+    sw = vh * dstAspect;
+    sx = (vw - sw) / 2;
+  } else {
+    sh = vw / dstAspect;
+    sy = (vh - sh) / 2;
+  }
+  ctx.save();
+  if (mirror) {
+    ctx.translate(dstW, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, dstW, dstH);
+  ctx.restore();
+}
+
+/**
  * Triggers an async segmentation pass on the current video frame (non-blocking).
  * Keeps updating `lastMaskCanvas` as fast as the CPU completes inference.
  */
@@ -79,14 +105,8 @@ export function updatePersonMask(videoEl, mirror) {
   isInferring = true;
 
   ensureCanvases(MODEL_SIZE, MODEL_SIZE);
-  inputCtx.save();
   inputCtx.clearRect(0, 0, MODEL_SIZE, MODEL_SIZE);
-  if (mirror) {
-    inputCtx.translate(MODEL_SIZE, 0);
-    inputCtx.scale(-1, 1);
-  }
-  inputCtx.drawImage(videoEl, 0, 0, MODEL_SIZE, MODEL_SIZE);
-  inputCtx.restore();
+  drawVideoCover(inputCtx, videoEl, MODEL_SIZE, MODEL_SIZE, mirror);
 
   const imgData = inputCtx.getImageData(0, 0, MODEL_SIZE, MODEL_SIZE).data;
   const plane = MODEL_SIZE * MODEL_SIZE;
@@ -136,11 +156,7 @@ export function drawSegmentedPerson(targetCtx, videoEl, w, h, mirror, cssFilter)
   personCtx.clearRect(0, 0, w, h);
   personCtx.globalCompositeOperation = 'source-over';
   personCtx.filter = cssFilter || 'none';
-  if (mirror) {
-    personCtx.translate(w, 0);
-    personCtx.scale(-1, 1);
-  }
-  personCtx.drawImage(videoEl, 0, 0, w, h);
+  drawVideoCover(personCtx, videoEl, w, h, mirror);
   personCtx.restore();
 
   personCtx.save();

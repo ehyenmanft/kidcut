@@ -2290,16 +2290,19 @@ body.camera-bubble-mode #app {
 
 .bubble-actions {
   position: fixed;
-  right: 10px;
-  bottom: 10px;
+  right: 12px;
+  bottom: 12px;
   display: flex;
   gap: 6px;
-  opacity: 0;
+  opacity: 0.72;
   transition: opacity 0.18s ease;
   -webkit-app-region: no-drag;
+  pointer-events: auto;
+  z-index: 50;
 }
 
-.bubble-root:hover .bubble-actions {
+.bubble-root:hover .bubble-actions,
+.bubble-actions:hover {
   opacity: 1;
 }
 
