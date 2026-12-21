@@ -467,20 +467,29 @@
 
   <!-- Camera Style & KidNoez Modal -->
   <div id="camera-kidnoez-modal" class="modal-overlay hidden">
-    <div class="modal-box pixel-box" style="width: 580px;">
+    <div class="modal-box pixel-box" style="width: 680px; max-width: 96vw;">
       <div class="modal-header">
         <span class="modal-title">🎛️ CÁMARA &amp; KIDNOEZ (EQ 5 BANDAS)</span>
         <button id="btn-close-ck" class="modal-close-btn">✖</button>
       </div>
 
-      <div class="modal-body">
+      <div class="modal-body" style="max-height: 78vh; overflow-y: auto;">
         <div class="pixel-radio-group" style="margin-bottom: 10px;">
-          <button type="button" class="pixel-opt-btn ck-tab-btn active" data-cktab="camera">📹 CÁMARA &amp; MARCO</button>
+          <button type="button" class="pixel-opt-btn ck-tab-btn active" data-cktab="camera">📹 CÁMARA &amp; FONDOS</button>
           <button type="button" class="pixel-opt-btn ck-tab-btn" data-cktab="kidnoez">🎙️ KIDNOEZ &amp; EQ</button>
         </div>
 
         <div id="ck-tab-camera">
           <div id="ck-seg-status" class="ck-status-line">Comprobando IA ONNX...</div>
+          <div class="ck-preview-wrap">
+            <div id="ck-preview-stage" class="ck-preview-stage">
+              <canvas id="ck-live-preview" width="280" height="210"></canvas>
+            </div>
+            <div class="ck-preview-actions">
+              <button type="button" id="btn-ck-toggle-cam" class="pixel-btn btn-sm">▶ ACTIVAR VISTA PREVIA</button>
+              <div class="ck-preview-hint">Cambia forma, borde, filtro o fondo y míralo al instante.</div>
+            </div>
+          </div>
           <div class="ck-grid">
             <label>FORMA:
               <select id="ck-cam-shape" class="prop-select"></select>
@@ -503,6 +512,10 @@
             <label>POS Y:
               <input type="range" id="ck-cam-posy" min="0" max="1" step="0.01" value="0.80" />
             </label>
+          </div>
+          <div class="export-setting-row" style="margin-top: 10px;">
+            <label>FONDOS VIRTUALES (24):</label>
+            <div id="ck-bg-grid" class="ck-bg-grid"></div>
           </div>
           <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
             <button type="button" id="btn-ck-save-cam" class="pixel-btn arcade-gold">GUARDAR ESTILO CÁMARA</button>

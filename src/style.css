@@ -2122,3 +2122,72 @@ button:disabled,
   font-size: 12px;
   z-index: 9998;
 }
+
+/* Live Camera Preview & 24 Virtual Backgrounds */
+.ck-preview-wrap {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.ck-preview-stage {
+  width: 280px;
+  height: 210px;
+  flex-shrink: 0;
+  border: 2px solid var(--border-highlight);
+  box-shadow: 3px 3px 0 #000;
+  background: #120d26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ck-preview-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ck-preview-actions .active-cam {
+  border-color: var(--color-green);
+  color: var(--color-green);
+}
+
+.ck-preview-hint {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+
+.ck-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  max-height: 120px;
+  overflow-y: auto;
+  padding: 4px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ck-bg-swatch {
+  height: 36px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 700;
+  text-shadow: 0 1px 3px #000;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 2px;
+}
+
+.ck-bg-swatch.active {
+  border-color: var(--color-green);
+  box-shadow: 0 0 0 2px #000, 0 0 8px var(--color-green);
+}
