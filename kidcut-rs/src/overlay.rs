@@ -7,6 +7,7 @@ use crate::recorder::ScreenRecorder;
 
 /// Launches (or brings to front) the native Windows always-on-top floating recorder bar.
 /// Excluded from screen captures via `WDA_EXCLUDEFROMCAPTURE` so it never appears in recordings.
+/// Uses `WS_EX_APPWINDOW` so it stays visible on the Windows taskbar alongside the tray icon.
 #[cfg(windows)]
 pub fn show_overlay(
     paths: Arc<AppPaths>,
@@ -99,7 +100,53 @@ const ID_TRAY_EXIT: usize = 2002;
 #[cfg(windows)]
 const WM_TRAYICON: u32 = 0x8000 + 101;
 #[cfg(windows)]
+const WM_DRAWITEM: u32 = 0x002B;
+#[cfg(windows)]
 const WDA_EXCLUDEFROMCAPTURE: u32 = 0x00000011;
+#[cfg(windows)]
+const BS_OWNERDRAW: u32 = 0x0000000B;
+
+// BGR COLORREFs for dark retro palette + clear green/red state indicators
+#[cfg(windows)]
+const COL_BAR_BG: u32 = 0x001A0A0D;      // #0d0a1a
+#[cfg(windows)]
+const COL_ON_BG: u32 = 0x00225514;       // deep green
+#[cfg(windows)]
+const COL_ON_BORDER: u32 = 0x0014FF39;   // #39ff14 neon green
+#[cfg(windows)]
+const COL_OFF_BG: u32 = 0x00241A55;      // deep red
+#[cfg(windows)]
+const COL_OFF_BORDER: u32 = 0x004433FF;  // #ff3344 vivid red
+#[cfg(windows)]
+const COL_ACT_BG: u32 = 0x004A1E24;      // #241e4a retro panel
+#[cfg(windows)]
+const COL_ACT_BORDER: u32 = 0x00FFF000;  // #00f0ff cyan
+#[cfg(windows)]
+const COL_TEXT: u32 = 0x00FFE6F0;        // #f0e6ff light text
+
+#[cfg(windows)]
+#[repr(C)]
+struct DrawItemStruct {
+    ctl_type: u32,
+    ctl_id: u32,
+    item_id: u32,
+    item_action: u32,
+    item_state: u32,
+    hwnd_item: windows_sys::Win32::Foundation::HWND,
+    hdc: windows_sys::Win32::Graphics::Gdi::HDC,
+    rc_item: windows_sys::Win32::Foundation::RECT,
+    item_data: usize,
+}
+
+#[cfg(windows)]
+fn is_kidnoez_running() -> bool {
+    let mut cmd = std::process::Command::new("tasklist");
+    cmd.args(["/FI", "IMAGENAME eq KidNoez.exe", "/NH"]);
+    crate::ffmpeg::hide_window(&mut cmd);
+    cmd.output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).to_ascii_lowercase().contains("kidnoez.exe"))
+        .unwrap_or(false)
+}
 
 #[cfg(windows)]
 fn run_overlay_loop(
@@ -108,8 +155,12 @@ fn run_overlay_loop(
     recorder: ScreenRecorder,
     editor_url: String,
 ) {
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-    use windows_sys::Win32::Graphics::Gdi::{CreateSolidBrush, GetStockObject, DEFAULT_GUI_FONT};
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+    use windows_sys::Win32::Graphics::Gdi::{
+        CreateFontW, CreatePen, CreateSolidBrush, DeleteObject, DrawTextW, Ellipse, FillRect,
+        InvalidateRect, RoundRect, SelectObject, SetBkMode, SetTextColor, DT_CENTER, DT_SINGLELINE,
+        DT_VCENTER, FW_BOLD, PS_SOLID, TRANSPARENT,
+    };
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::Shell::{
         Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
@@ -118,12 +169,11 @@ fn run_overlay_loop(
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
         DispatchMessageW, GetCursorPos, GetMessageW, GetSystemMetrics, GetWindowLongPtrW,
         IsWindowVisible, LoadCursorW, LoadIconW, PostQuitMessage, RegisterClassW,
-        SetForegroundWindow, SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowTextW,
-        ShowWindow, TrackPopupMenu, TranslateMessage, BS_PUSHBUTTON, CS_HREDRAW, CS_VREDRAW,
-        GWLP_USERDATA, HTCAPTION, IDC_ARROW, IDI_APPLICATION, MF_SEPARATOR, MF_STRING, MSG,
-        SM_CXSCREEN, SW_HIDE, SW_SHOW, TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY,
-        WM_LBUTTONUP, WM_NCHITTEST, WM_RBUTTONUP, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW,
-        WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+        SetForegroundWindow, SetWindowDisplayAffinity, SetWindowLongPtrW, ShowWindow,
+        TrackPopupMenu, TranslateMessage, CS_HREDRAW, CS_VREDRAW, GWLP_USERDATA, HTCAPTION,
+        IDC_ARROW, IDI_APPLICATION, MF_SEPARATOR, MF_STRING, MSG, SM_CXSCREEN, SW_HIDE, SW_SHOW,
+        TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP, WM_NCHITTEST,
+        WM_RBUTTONUP, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
     };
 
     unsafe fn add_tray_icon(hwnd: HWND, hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON) {
@@ -155,7 +205,7 @@ fn run_overlay_loop(
         }
         let show_txt = to_wide("Mostrar Barra Flotante");
         let rec_txt = to_wide(if is_recording { "Detener Grabacion" } else { "Grabar Pantalla" });
-        let voz_txt = to_wide("Alternar KidNoez (VOZ)");
+        let voz_txt = to_wide("Abrir KidNoez (VOZ)");
         let shot_txt = to_wide("Captura PNG");
         let folder_txt = to_wide("Abrir Carpeta Grabaciones");
         let editor_txt = to_wide("Abrir Editor KidCut");
@@ -177,6 +227,102 @@ fn run_overlay_loop(
         DestroyMenu(hmenu);
     }
 
+    unsafe fn draw_button(dis: &DrawItemStruct, ctx: &OverlayContext) {
+        use std::sync::atomic::Ordering;
+        let id = dis.ctl_id as usize;
+        let is_pressed = (dis.item_state & 0x0001) != 0;
+
+        let (icon, state_opt): (&str, Option<bool>) = match id {
+            ID_BTN_REC => {
+                let on = ctx.recorder.status().0;
+                (if on { "■" } else { "●" }, Some(on))
+            }
+            ID_BTN_ZONE => {
+                let on = ctx.recorder.get_region().is_some();
+                ("⊞", Some(on))
+            }
+            ID_BTN_CAM => {
+                let on = ctx.cam_enabled.load(Ordering::Relaxed);
+                ("📷", Some(on))
+            }
+            ID_BTN_VOZ => {
+                let on = ctx.voz_enabled.load(Ordering::Relaxed);
+                ("🎙", Some(on))
+            }
+            ID_BTN_SHOT => ("📸", None),
+            ID_BTN_FOLDER => ("📁", None),
+            ID_BTN_EDITOR => ("✂", None),
+            ID_BTN_HIDE => ("✖", None),
+            _ => ("?", None),
+        };
+
+        let (bg_col, border_col, dot_col) = match state_opt {
+            Some(true) => (COL_ON_BG, COL_ON_BORDER, Some(COL_ON_BORDER)),
+            Some(false) => (COL_OFF_BG, COL_OFF_BORDER, Some(COL_OFF_BORDER)),
+            None => (COL_ACT_BG, COL_ACT_BORDER, None),
+        };
+
+        let hdc = dis.hdc;
+        let rc = dis.rc_item;
+
+        // Clear outer frame to bar background so rounded corners stay crisp
+        let outer_brush = CreateSolidBrush(COL_BAR_BG);
+        FillRect(hdc, &rc, outer_brush);
+        DeleteObject(outer_brush as _);
+
+        let bg_brush = CreateSolidBrush(if is_pressed { 0x00332244 } else { bg_col });
+        let pen = CreatePen(PS_SOLID, 2, border_col);
+        let old_brush = SelectObject(hdc, bg_brush as _);
+        let old_pen = SelectObject(hdc, pen as _);
+
+        RoundRect(hdc, rc.left + 1, rc.top + 1, rc.right - 1, rc.bottom - 1, 8, 8);
+
+        SelectObject(hdc, old_brush);
+        SelectObject(hdc, old_pen);
+        DeleteObject(bg_brush as _);
+        DeleteObject(pen as _);
+
+        // Small bright green/red LED dot in top-right corner for toggle buttons
+        if let Some(dot) = dot_col {
+            let dot_brush = CreateSolidBrush(dot);
+            let dot_pen = CreatePen(PS_SOLID, 1, dot);
+            let ob = SelectObject(hdc, dot_brush as _);
+            let op = SelectObject(hdc, dot_pen as _);
+            Ellipse(hdc, rc.right - 11, rc.top + 4, rc.right - 4, rc.top + 11);
+            SelectObject(hdc, ob);
+            SelectObject(hdc, op);
+            DeleteObject(dot_brush as _);
+            DeleteObject(dot_pen as _);
+        }
+
+        // Draw crisp centered icon
+        let face = to_wide("Segoe UI Emoji");
+        let font = CreateFontW(
+            18, 0, 0, 0, FW_BOLD as i32, 0, 0, 0, 1, 0, 0, 0, 0, face.as_ptr(),
+        );
+        let old_font = SelectObject(hdc, font as _);
+        SetBkMode(hdc, TRANSPARENT as i32);
+        SetTextColor(hdc, COL_TEXT);
+
+        let mut text = to_wide(icon);
+        let mut trc = RECT {
+            left: rc.left,
+            top: rc.top + if is_pressed { 1 } else { 0 },
+            right: rc.right - if dot_col.is_some() { 5 } else { 0 },
+            bottom: rc.bottom,
+        };
+        DrawTextW(
+            hdc,
+            text.as_mut_ptr(),
+            -1,
+            &mut trc,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+
+        SelectObject(hdc, old_font);
+        DeleteObject(font as _);
+    }
+
     unsafe extern "system" fn wnd_proc(
         hwnd: HWND,
         msg: u32,
@@ -185,13 +331,21 @@ fn run_overlay_loop(
     ) -> LRESULT {
         match msg {
             WM_NCHITTEST => {
-                // Allow dragging the floating bar by its background
                 let hit = DefWindowProcW(hwnd, msg, wparam, lparam);
                 if hit == 1 {
                     HTCAPTION as LRESULT
                 } else {
                     hit
                 }
+            }
+            WM_DRAWITEM => {
+                let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut OverlayContext;
+                if !ptr.is_null() && lparam != 0 {
+                    let dis = &*(lparam as *const DrawItemStruct);
+                    draw_button(dis, &*ptr);
+                    return 1;
+                }
+                0
             }
             WM_COMMAND => {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut OverlayContext;
@@ -203,36 +357,26 @@ fn run_overlay_loop(
                             let (is_rec, _, _, _) = ctx.recorder.status();
                             if is_rec {
                                 ctx.recorder.stop();
-                                let txt = to_wide("REC");
-                                SetWindowTextW(ctx.btn_rec, txt.as_ptr());
                             } else {
                                 let use_cam = ctx.cam_enabled.load(std::sync::atomic::Ordering::Relaxed);
-                                if ctx
+                                let _ = ctx
                                     .recorder
-                                    .start_with_options(&ctx.ffmpeg, 30, true, true, use_cam, true)
-                                    .is_ok()
-                                {
-                                    let txt = to_wide("STOP");
-                                    SetWindowTextW(ctx.btn_rec, txt.as_ptr());
-                                }
+                                    .start_with_options(&ctx.ffmpeg, 30, true, true, use_cam, true);
                             }
+                            InvalidateRect(ctx.btn_rec, std::ptr::null(), 1);
                         }
                         ID_BTN_ZONE => {
                             if ctx.recorder.get_region().is_some() {
                                 ctx.recorder.set_region(None);
-                                let txt = to_wide("ZONA");
-                                SetWindowTextW(ctx.btn_zone, txt.as_ptr());
                             } else if let Some(r) = crate::region_picker::pick_region_interactive() {
                                 ctx.recorder.set_region(Some(r));
-                                let txt = to_wide("ZONA*");
-                                SetWindowTextW(ctx.btn_zone, txt.as_ptr());
                             }
+                            InvalidateRect(ctx.btn_zone, std::ptr::null(), 1);
                         }
                         ID_BTN_CAM => {
                             let next = !ctx.cam_enabled.load(std::sync::atomic::Ordering::Relaxed);
                             ctx.cam_enabled.store(next, std::sync::atomic::Ordering::Relaxed);
-                            let txt = to_wide(if next { "CAM*" } else { "CAM" });
-                            SetWindowTextW(ctx.btn_cam, txt.as_ptr());
+                            InvalidateRect(ctx.btn_cam, std::ptr::null(), 1);
                         }
                         ID_BTN_VOZ => {
                             let kidnoez_exe = ctx.paths.base_dir.join("voz").join("KidNoez.exe");
@@ -240,6 +384,7 @@ fn run_overlay_loop(
                                 let _ = std::process::Command::new(&kidnoez_exe)
                                     .current_dir(ctx.paths.base_dir.join("voz"))
                                     .spawn();
+                                ctx.voz_enabled.store(true, std::sync::atomic::Ordering::Relaxed);
                             } else {
                                 let next = !ctx.voz_enabled.load(std::sync::atomic::Ordering::Relaxed);
                                 ctx.voz_enabled.store(next, std::sync::atomic::Ordering::Relaxed);
@@ -247,9 +392,8 @@ fn run_overlay_loop(
                                     .unwrap_or_default();
                                 cfg.on = next;
                                 let _ = cfg.save_to(&ctx.paths.kidnoez_ini);
-                                let txt = to_wide(if next { "VOZ*" } else { "VOZ" });
-                                SetWindowTextW(ctx.btn_voz, txt.as_ptr());
                             }
+                            InvalidateRect(ctx.btn_voz, std::ptr::null(), 1);
                         }
                         ID_BTN_SHOT => {
                             let _ = ctx.recorder.take_screenshot(&ctx.ffmpeg);
@@ -315,7 +459,7 @@ fn run_overlay_loop(
     unsafe {
         let hinstance = GetModuleHandleW(std::ptr::null());
         let cls_name = to_wide("KidCutRecorderOverlay");
-        let bg_brush = CreateSolidBrush(0x001A0A0D); // #0d0a1a BGR
+        let bg_brush = CreateSolidBrush(COL_BAR_BG);
 
         let wc = WNDCLASSW {
             style: CS_HREDRAW | CS_VREDRAW,
@@ -331,8 +475,8 @@ fn run_overlay_loop(
         };
         RegisterClassW(&wc);
 
-        let bar_w = 530;
-        let bar_h = 42;
+        let bar_w = 408;
+        let bar_h = 46;
         let screen_w = GetSystemMetrics(SM_CXSCREEN);
         let pos_x = (screen_w - bar_w) / 2;
         let pos_y = 14;
@@ -360,40 +504,37 @@ fn run_overlay_loop(
         SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE);
 
         let btn_cls = to_wide("BUTTON");
-        let font = GetStockObject(DEFAULT_GUI_FONT);
-
-        let make_btn = |label: &str, x: i32, w: i32, id: usize| -> HWND {
-            let text = to_wide(label);
-            let h = CreateWindowExW(
+        let make_btn = |x: i32, id: usize| -> HWND {
+            let empty = to_wide("");
+            CreateWindowExW(
                 0,
                 btn_cls.as_ptr(),
-                text.as_ptr(),
-                WS_CHILD | WS_VISIBLE | (BS_PUSHBUTTON as u32),
+                empty.as_ptr(),
+                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                 x,
-                7,
-                w,
-                28,
+                6,
+                44,
+                34,
                 hwnd,
                 id as _,
                 hinstance,
                 std::ptr::null(),
-            );
-            let _ = font;
-            h
+            )
         };
 
-        let voz_initial_on = crate::kidnoez::KidNoezConfig::load_from(&paths.kidnoez_ini)
-            .map(|c| c.on)
-            .unwrap_or(false);
+        let voz_initial_on = is_kidnoez_running()
+            || crate::kidnoez::KidNoezConfig::load_from(&paths.kidnoez_ini)
+                .map(|c| c.on)
+                .unwrap_or(false);
 
-        let btn_rec = make_btn("REC", 8, 56, ID_BTN_REC);
-        let btn_zone = make_btn("ZONA", 70, 58, ID_BTN_ZONE);
-        let btn_cam = make_btn("CAM", 134, 52, ID_BTN_CAM);
-        let btn_voz = make_btn(if voz_initial_on { "VOZ*" } else { "VOZ" }, 192, 56, ID_BTN_VOZ);
-        let _ = make_btn("CAPTURA", 254, 68, ID_BTN_SHOT);
-        let _ = make_btn("CARPETA", 328, 68, ID_BTN_FOLDER);
-        let _ = make_btn("EDITOR", 402, 62, ID_BTN_EDITOR);
-        let _ = make_btn("X", 470, 42, ID_BTN_HIDE);
+        let btn_rec = make_btn(8, ID_BTN_REC);
+        let btn_zone = make_btn(58, ID_BTN_ZONE);
+        let btn_cam = make_btn(108, ID_BTN_CAM);
+        let btn_voz = make_btn(158, ID_BTN_VOZ);
+        let _ = make_btn(214, ID_BTN_SHOT);
+        let _ = make_btn(264, ID_BTN_FOLDER);
+        let _ = make_btn(314, ID_BTN_EDITOR);
+        let _ = make_btn(360, ID_BTN_HIDE);
 
         let ctx = Box::new(OverlayContext {
             paths,
@@ -409,7 +550,7 @@ fn run_overlay_loop(
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(ctx) as isize);
 
-        // Register system tray icon (falls back to standard app icon if resource 1 is unavailable)
+        // Register system tray icon (uses embedded icon resource 1)
         let tray_icon = {
             let custom = LoadIconW(hinstance, 1usize as *const u16);
             if custom.is_null() {
