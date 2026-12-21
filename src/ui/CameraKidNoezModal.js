@@ -11,6 +11,12 @@
 
 import { audioEngine } from '../engine/AudioEngine.js';
 import { nativeFetch } from '../engine/NativeBridge.js';
+import {
+  drawSegmentedPerson,
+  ensureSegmenterLoaded,
+  isSegmenterReady,
+  updatePersonMask
+} from '../engine/PersonSegmenter.js';
 import { showToast } from './Toast.js';
 
 const EQ_LABELS = ['60', '250', '1K', '4K', '12K'];
@@ -232,27 +238,54 @@ export function setupCameraKidNoezModal() {
     ctx.clip();
 
     if (videoEl && videoEl.readyState >= 2) {
-      ctx.save();
-      if (filter === 'pixel') {
-        const tmpW = 48;
-        const tmpH = 36;
-        ctx.imageSmoothingEnabled = false;
-        ctx.filter = 'none';
-        if (mirror) {
-          ctx.translate(w, 0);
-          ctx.scale(-1, 1);
+      const useAiBg = selectedBg !== 'none' && isSegmenterReady();
+      if (useAiBg) {
+        updatePersonMask(videoEl, mirror);
+        // Paint blurred real room behind the person when 'blur' is selected; otherwise transparent so CSS stage gradient shows through
+        if (selectedBg === 'blur') {
+          ctx.save();
+          ctx.filter = 'blur(12px)';
+          if (mirror) {
+            ctx.translate(w, 0);
+            ctx.scale(-1, 1);
+          }
+          ctx.drawImage(videoEl, 0, 0, w, h);
+          ctx.restore();
         }
-        ctx.drawImage(videoEl, 0, 0, tmpW, tmpH);
-        ctx.drawImage(previewCanvas, 0, 0, tmpW, tmpH, 0, 0, w, h);
+        const drew = drawSegmentedPerson(ctx, videoEl, w, h, mirror, filter === 'pixel' ? 'none' : cssFilterFor(filter));
+        if (!drew) {
+          ctx.save();
+          ctx.filter = cssFilterFor(filter);
+          if (mirror) {
+            ctx.translate(w, 0);
+            ctx.scale(-1, 1);
+          }
+          ctx.drawImage(videoEl, 0, 0, w, h);
+          ctx.restore();
+        }
       } else {
-        ctx.filter = cssFilterFor(filter);
-        if (mirror) {
-          ctx.translate(w, 0);
-          ctx.scale(-1, 1);
+        ctx.save();
+        if (filter === 'pixel') {
+          const tmpW = 48;
+          const tmpH = 36;
+          ctx.imageSmoothingEnabled = false;
+          ctx.filter = 'none';
+          if (mirror) {
+            ctx.translate(w, 0);
+            ctx.scale(-1, 1);
+          }
+          ctx.drawImage(videoEl, 0, 0, tmpW, tmpH);
+          ctx.drawImage(previewCanvas, 0, 0, tmpW, tmpH, 0, 0, w, h);
+        } else {
+          ctx.filter = cssFilterFor(filter);
+          if (mirror) {
+            ctx.translate(w, 0);
+            ctx.scale(-1, 1);
+          }
+          ctx.drawImage(videoEl, 0, 0, w, h);
         }
-        ctx.drawImage(videoEl, 0, 0, w, h);
+        ctx.restore();
       }
-      ctx.restore();
     } else {
       ctx.fillStyle = '#1b1638';
       ctx.fillRect(0, 0, w, h);
@@ -308,7 +341,10 @@ export function setupCameraKidNoezModal() {
         toggleCamBtn.classList.add('active-cam');
       }
       drawPreviewFrame();
-      showToast('Vista previa de camara activa', 'ok');
+      showToast('Vista previa activa — cargando IA de fondo...', 'info');
+      ensureSegmenterLoaded().then((ok) => {
+        if (ok) showToast('IA de segmentacion ONNX lista (fondos en vivo)', 'ok');
+      });
     } catch (err) {
       showToast(`No se pudo abrir la camara: ${err.message}`, 'error');
     }
