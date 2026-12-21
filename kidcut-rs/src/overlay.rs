@@ -71,7 +71,9 @@ struct OverlayContext {
     btn_rec: windows_sys::Win32::Foundation::HWND,
     btn_zone: windows_sys::Win32::Foundation::HWND,
     btn_cam: windows_sys::Win32::Foundation::HWND,
+    btn_voz: windows_sys::Win32::Foundation::HWND,
     cam_enabled: std::sync::atomic::AtomicBool,
+    voz_enabled: std::sync::atomic::AtomicBool,
 }
 
 #[cfg(windows)]
@@ -81,13 +83,15 @@ const ID_BTN_ZONE: usize = 1002;
 #[cfg(windows)]
 const ID_BTN_CAM: usize = 1003;
 #[cfg(windows)]
-const ID_BTN_SHOT: usize = 1004;
+const ID_BTN_VOZ: usize = 1004;
 #[cfg(windows)]
-const ID_BTN_FOLDER: usize = 1005;
+const ID_BTN_SHOT: usize = 1005;
 #[cfg(windows)]
-const ID_BTN_EDITOR: usize = 1006;
+const ID_BTN_FOLDER: usize = 1006;
 #[cfg(windows)]
-const ID_BTN_HIDE: usize = 1007;
+const ID_BTN_EDITOR: usize = 1007;
+#[cfg(windows)]
+const ID_BTN_HIDE: usize = 1008;
 #[cfg(windows)]
 const ID_TRAY_SHOW: usize = 2001;
 #[cfg(windows)]
@@ -118,7 +122,7 @@ fn run_overlay_loop(
         ShowWindow, TrackPopupMenu, TranslateMessage, BS_PUSHBUTTON, CS_HREDRAW, CS_VREDRAW,
         GWLP_USERDATA, HTCAPTION, IDC_ARROW, IDI_APPLICATION, MF_SEPARATOR, MF_STRING, MSG,
         SM_CXSCREEN, SW_HIDE, SW_SHOW, TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_COMMAND, WM_DESTROY,
-        WM_LBUTTONUP, WM_NCHITTEST, WM_RBUTTONUP, WNDCLASSW, WS_CHILD, WS_EX_TOOLWINDOW,
+        WM_LBUTTONUP, WM_NCHITTEST, WM_RBUTTONUP, WNDCLASSW, WS_CHILD, WS_EX_APPWINDOW,
         WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
     };
 
@@ -151,6 +155,7 @@ fn run_overlay_loop(
         }
         let show_txt = to_wide("Mostrar Barra Flotante");
         let rec_txt = to_wide(if is_recording { "Detener Grabacion" } else { "Grabar Pantalla" });
+        let voz_txt = to_wide("Alternar KidNoez (VOZ)");
         let shot_txt = to_wide("Captura PNG");
         let folder_txt = to_wide("Abrir Carpeta Grabaciones");
         let editor_txt = to_wide("Abrir Editor KidCut");
@@ -158,6 +163,7 @@ fn run_overlay_loop(
 
         AppendMenuW(hmenu, MF_STRING, ID_TRAY_SHOW, show_txt.as_ptr());
         AppendMenuW(hmenu, MF_STRING, ID_BTN_REC, rec_txt.as_ptr());
+        AppendMenuW(hmenu, MF_STRING, ID_BTN_VOZ, voz_txt.as_ptr());
         AppendMenuW(hmenu, MF_STRING, ID_BTN_SHOT, shot_txt.as_ptr());
         AppendMenuW(hmenu, MF_STRING, ID_BTN_FOLDER, folder_txt.as_ptr());
         AppendMenuW(hmenu, MF_STRING, ID_BTN_EDITOR, editor_txt.as_ptr());
@@ -227,6 +233,16 @@ fn run_overlay_loop(
                             ctx.cam_enabled.store(next, std::sync::atomic::Ordering::Relaxed);
                             let txt = to_wide(if next { "CAM*" } else { "CAM" });
                             SetWindowTextW(ctx.btn_cam, txt.as_ptr());
+                        }
+                        ID_BTN_VOZ => {
+                            let next = !ctx.voz_enabled.load(std::sync::atomic::Ordering::Relaxed);
+                            ctx.voz_enabled.store(next, std::sync::atomic::Ordering::Relaxed);
+                            let mut cfg = crate::kidnoez::KidNoezConfig::load_from(&ctx.paths.kidnoez_ini)
+                                .unwrap_or_default();
+                            cfg.on = next;
+                            let _ = cfg.save_to(&ctx.paths.kidnoez_ini);
+                            let txt = to_wide(if next { "VOZ*" } else { "VOZ" });
+                            SetWindowTextW(ctx.btn_voz, txt.as_ptr());
                         }
                         ID_BTN_SHOT => {
                             let _ = ctx.recorder.take_screenshot(&ctx.ffmpeg);
@@ -308,7 +324,7 @@ fn run_overlay_loop(
         };
         RegisterClassW(&wc);
 
-        let bar_w = 468;
+        let bar_w = 530;
         let bar_h = 42;
         let screen_w = GetSystemMetrics(SM_CXSCREEN);
         let pos_x = (screen_w - bar_w) / 2;
@@ -316,7 +332,7 @@ fn run_overlay_loop(
         let title = to_wide("KidCut Grabador");
 
         let hwnd = CreateWindowExW(
-            WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+            WS_EX_TOPMOST | WS_EX_APPWINDOW,
             cls_name.as_ptr(),
             title.as_ptr(),
             WS_POPUP | WS_VISIBLE,
@@ -359,13 +375,18 @@ fn run_overlay_loop(
             h
         };
 
+        let voz_initial_on = crate::kidnoez::KidNoezConfig::load_from(&paths.kidnoez_ini)
+            .map(|c| c.on)
+            .unwrap_or(false);
+
         let btn_rec = make_btn("REC", 8, 56, ID_BTN_REC);
         let btn_zone = make_btn("ZONA", 70, 58, ID_BTN_ZONE);
         let btn_cam = make_btn("CAM", 134, 52, ID_BTN_CAM);
-        let _ = make_btn("CAPTURA", 192, 68, ID_BTN_SHOT);
-        let _ = make_btn("CARPETA", 266, 68, ID_BTN_FOLDER);
-        let _ = make_btn("EDITOR", 340, 62, ID_BTN_EDITOR);
-        let _ = make_btn("X", 408, 42, ID_BTN_HIDE);
+        let btn_voz = make_btn(if voz_initial_on { "VOZ*" } else { "VOZ" }, 192, 56, ID_BTN_VOZ);
+        let _ = make_btn("CAPTURA", 254, 68, ID_BTN_SHOT);
+        let _ = make_btn("CARPETA", 328, 68, ID_BTN_FOLDER);
+        let _ = make_btn("EDITOR", 402, 62, ID_BTN_EDITOR);
+        let _ = make_btn("X", 470, 42, ID_BTN_HIDE);
 
         let ctx = Box::new(OverlayContext {
             paths,
@@ -375,7 +396,9 @@ fn run_overlay_loop(
             btn_rec,
             btn_zone,
             btn_cam,
+            btn_voz,
             cam_enabled: std::sync::atomic::AtomicBool::new(false),
+            voz_enabled: std::sync::atomic::AtomicBool::new(voz_initial_on),
         });
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(ctx) as isize);
 
