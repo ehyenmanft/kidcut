@@ -4,9 +4,32 @@ use serde::Serialize;
 
 use crate::dto::CameraStyleDto;
 
+/// 90 distinct camera frame shapes (10 core + 80 additional).
 pub const CAMERA_SHAPES: &[&str] = &[
+    // Core (10)
     "circle", "rounded", "square", "hexagon", "octagon",
     "diamond", "star", "heart", "blob", "pill",
+    // Polygons & Stars (20)
+    "triangle", "triangle-down", "pentagon", "heptagon", "nonagon",
+    "decagon", "dodecagon", "star-4", "star-6", "star-7",
+    "star-8", "star-10", "star-12", "starburst", "starburst-soft",
+    "chevron", "arrow-up", "arrow-right", "parallelogram", "trapezoid",
+    // Ovals, Rects & Arches (15)
+    "oval-h", "oval-v", "squircle", "superellipse", "stadium",
+    "arch", "arch-inv", "dome", "capsule-v", "chamfer",
+    "notched", "ticket", "cut-tl-br", "cut-tr-bl", "tab-top",
+    // Organic & Natural (15)
+    "blob-2", "blob-3", "blob-4", "pebble", "egg",
+    "drop", "leaf", "clover-3", "clover-4", "flower-5",
+    "flower-6", "flower-8", "cloud", "flame", "shell",
+    // Geometric, HUD & Creative (15)
+    "shield", "badge", "crest", "banner", "ribbon",
+    "cross", "plus-fat", "hourglass", "bowtie", "kite",
+    "gem", "crystal", "crown", "moon-c", "wave-box",
+    // Scenes, Frames & Fun (15)
+    "speech-l", "speech-r", "thought", "tv-retro", "crt-curve",
+    "monitor", "polaroid-sq", "film-cell", "book", "house",
+    "keyhole", "bell", "vase", "splash", "gear",
 ];
 
 /// 90 distinct customizable camera border & studio frame styles.

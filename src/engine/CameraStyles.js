@@ -6,8 +6,30 @@
  */
 
 export const CAMERA_SHAPES = [
+  // Core (10)
   'circle', 'rounded', 'square', 'hexagon', 'octagon',
-  'diamond', 'star', 'heart', 'blob', 'pill'
+  'diamond', 'star', 'heart', 'blob', 'pill',
+  // Polygons & Stars (20)
+  'triangle', 'triangle-down', 'pentagon', 'heptagon', 'nonagon',
+  'decagon', 'dodecagon', 'star-4', 'star-6', 'star-7',
+  'star-8', 'star-10', 'star-12', 'starburst', 'starburst-soft',
+  'chevron', 'arrow-up', 'arrow-right', 'parallelogram', 'trapezoid',
+  // Ovals, Rects & Arches (15)
+  'oval-h', 'oval-v', 'squircle', 'superellipse', 'stadium',
+  'arch', 'arch-inv', 'dome', 'capsule-v', 'chamfer',
+  'notched', 'ticket', 'cut-tl-br', 'cut-tr-bl', 'tab-top',
+  // Organic & Natural (15)
+  'blob-2', 'blob-3', 'blob-4', 'pebble', 'egg',
+  'drop', 'leaf', 'clover-3', 'clover-4', 'flower-5',
+  'flower-6', 'flower-8', 'cloud', 'flame', 'shell',
+  // Geometric, HUD & Creative (15)
+  'shield', 'badge', 'crest', 'banner', 'ribbon',
+  'cross', 'plus-fat', 'hourglass', 'bowtie', 'kite',
+  'gem', 'crystal', 'crown', 'moon-c', 'wave-box',
+  // Scenes, Frames & Fun (15)
+  'speech-l', 'speech-r', 'thought', 'tv-retro', 'crt-curve',
+  'monitor', 'polaroid-sq', 'film-cell', 'book', 'house',
+  'keyhole', 'bell', 'vase', 'splash', 'gear'
 ];
 
 export const BORDER_STYLES = [
@@ -221,47 +243,58 @@ export function applyShapeClip(ctx, shape, w, h, radiusPct) {
   const r = Math.min(w, h) * 0.38;
   const rad = (radiusPct / 100) * r;
   ctx.beginPath();
+
+  const poly = (sides, rot = -Math.PI / 2, rx = r, ry = r) => {
+    for (let i = 0; i < sides; i++) {
+      const a = (i * Math.PI * 2) / sides + rot;
+      const x = cx + Math.cos(a) * rx;
+      const y = cy + Math.sin(a) * ry;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+
+  const starN = (points, innerRatio = 0.48, rot = -Math.PI / 2) => {
+    const total = points * 2;
+    for (let i = 0; i < total; i++) {
+      const rr = i % 2 === 0 ? r : r * innerRatio;
+      const a = (i * Math.PI) / points + rot;
+      const x = cx + Math.cos(a) * rr;
+      const y = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+
+  const radial = (steps, fn) => {
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const rr = r * fn(a);
+      const x = cx + Math.cos(a) * rr;
+      const y = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+
+  const pts = (list) => {
+    list.forEach(([px, py], i) => {
+      const x = cx + px * r;
+      const y = cy + py * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+  };
+
   switch (shape) {
-    case 'circle':
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      break;
-    case 'rounded':
-      ctx.roundRect(cx - r * 1.06, cy - r * 0.88, r * 2.12, r * 1.76, rad);
-      break;
-    case 'square':
-      ctx.roundRect(cx - r, cy - r, r * 2, r * 2, Math.min(rad, 8));
-      break;
-    case 'pill':
-      ctx.roundRect(cx - r * 1.1, cy - r * 0.68, r * 2.2, r * 1.36, r * 0.68);
-      break;
-    case 'diamond':
-      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy);
-      ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
-      ctx.closePath();
-      break;
-    case 'hexagon':
-    case 'octagon': {
-      const sides = shape === 'hexagon' ? 6 : 8;
-      for (let i = 0; i < sides; i++) {
-        const a = (i * Math.PI * 2) / sides - Math.PI / 2;
-        const x = cx + Math.cos(a) * r;
-        const y = cy + Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      break;
-    }
-    case 'star': {
-      for (let i = 0; i < 10; i++) {
-        const rr = i % 2 === 0 ? r : r * 0.48;
-        const a = (i * Math.PI) / 5 - Math.PI / 2;
-        const x = cx + Math.cos(a) * rr;
-        const y = cy + Math.sin(a) * rr;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      break;
-    }
+    // Core (10)
+    case 'circle': ctx.arc(cx, cy, r, 0, Math.PI * 2); break;
+    case 'rounded': ctx.roundRect(cx - r * 1.06, cy - r * 0.88, r * 2.12, r * 1.76, rad); break;
+    case 'square': ctx.roundRect(cx - r, cy - r, r * 2, r * 2, Math.min(rad, 8)); break;
+    case 'hexagon': poly(6); break;
+    case 'octagon': poly(8, Math.PI / 8); break;
+    case 'diamond': poly(4); break;
+    case 'star': starN(5, 0.48); break;
     case 'heart': {
       const s = r * 0.94;
       ctx.moveTo(cx, cy + s * 0.78);
@@ -270,19 +303,144 @@ export function applyShapeClip(ctx, shape, w, h, radiusPct) {
       ctx.closePath();
       break;
     }
-    case 'blob': {
-      for (let i = 0; i <= 36; i++) {
-        const a = (i / 36) * Math.PI * 2;
-        const mod = 1 + 0.12 * Math.sin(a * 3) + 0.07 * Math.cos(a * 5);
-        const x = cx + Math.cos(a) * r * 0.9 * mod;
-        const y = cy + Math.sin(a) * r * 0.9 * mod;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
+    case 'blob': radial(40, a => 0.86 + 0.1 * Math.sin(a * 3) + 0.05 * Math.cos(a * 5)); break;
+    case 'pill': ctx.roundRect(cx - r * 1.1, cy - r * 0.68, r * 2.2, r * 1.36, r * 0.68); break;
+
+    // Polygons & Stars (20)
+    case 'triangle': poly(3, -Math.PI / 2); break;
+    case 'triangle-down': poly(3, Math.PI / 2); break;
+    case 'pentagon': poly(5); break;
+    case 'heptagon': poly(7); break;
+    case 'nonagon': poly(9); break;
+    case 'decagon': poly(10); break;
+    case 'dodecagon': poly(12); break;
+    case 'star-4': starN(4, 0.44); break;
+    case 'star-6': starN(6, 0.52); break;
+    case 'star-7': starN(7, 0.55); break;
+    case 'star-8': starN(8, 0.58); break;
+    case 'star-10': starN(10, 0.62); break;
+    case 'star-12': starN(12, 0.65); break;
+    case 'starburst': starN(16, 0.72); break;
+    case 'starburst-soft': radial(64, a => 0.88 + 0.1 * Math.cos(a * 12)); break;
+    case 'chevron': pts([[-0.9, -0.7], [0.2, -0.7], [0.95, 0], [0.2, 0.7], [-0.9, 0.7], [-0.35, 0]]); break;
+    case 'arrow-up': pts([[0, -0.98], [0.92, -0.05], [0.46, -0.05], [0.46, 0.92], [-0.46, 0.92], [-0.46, -0.05], [-0.92, -0.05]]); break;
+    case 'arrow-right': pts([[0.98, 0], [0.05, -0.9], [0.05, -0.45], [-0.92, -0.45], [-0.92, 0.45], [0.05, 0.45], [0.05, 0.9]]); break;
+    case 'parallelogram': pts([[-0.7, -0.8], [0.95, -0.8], [0.7, 0.8], [-0.95, 0.8]]); break;
+    case 'trapezoid': pts([[-0.65, -0.8], [0.65, -0.8], [0.98, 0.8], [-0.98, 0.8]]); break;
+
+    // Ovals, Rects & Arches (15)
+    case 'oval-h': ctx.ellipse(cx, cy, r * 1.1, r * 0.76, 0, 0, Math.PI * 2); break;
+    case 'oval-v': ctx.ellipse(cx, cy, r * 0.76, r * 1.0, 0, 0, Math.PI * 2); break;
+    case 'squircle': ctx.roundRect(cx - r * 0.94, cy - r * 0.94, r * 1.88, r * 1.88, r * 0.56); break;
+    case 'superellipse': radial(64, a => {
+      const n = 3.2;
+      const d = Math.pow(Math.abs(Math.cos(a)), n) + Math.pow(Math.abs(Math.sin(a)), n);
+      return 0.96 / Math.pow(d, 1 / n);
+    }); break;
+    case 'stadium': ctx.roundRect(cx - r * 1.12, cy - r * 0.6, r * 2.24, r * 1.2, r * 0.6); break;
+    case 'arch':
+      ctx.moveTo(cx - r * 0.88, cy + r * 0.92);
+      ctx.lineTo(cx - r * 0.88, cy - r * 0.05);
+      ctx.arc(cx, cy - r * 0.05, r * 0.88, Math.PI, 0, false);
+      ctx.lineTo(cx + r * 0.88, cy + r * 0.92);
       ctx.closePath();
       break;
-    }
-    default:
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    case 'arch-inv':
+      ctx.moveTo(cx - r * 0.88, cy - r * 0.92);
+      ctx.lineTo(cx + r * 0.88, cy - r * 0.92);
+      ctx.lineTo(cx + r * 0.88, cy + r * 0.05);
+      ctx.arc(cx, cy + r * 0.05, r * 0.88, 0, Math.PI, false);
+      ctx.closePath();
+      break;
+    case 'dome':
+      ctx.arc(cx, cy + r * 0.3, r * 0.92, Math.PI, 0, false);
+      ctx.lineTo(cx + r * 0.92, cy + r * 0.72);
+      ctx.lineTo(cx - r * 0.92, cy + r * 0.72);
+      ctx.closePath();
+      break;
+    case 'capsule-v': ctx.roundRect(cx - r * 0.7, cy - r * 0.98, r * 1.4, r * 1.96, r * 0.7); break;
+    case 'chamfer': pts([[-0.65, -0.92], [0.65, -0.92], [0.95, -0.62], [0.95, 0.62], [0.65, 0.92], [-0.65, 0.92], [-0.95, 0.62], [-0.95, -0.62]]); break;
+    case 'notched': pts([[-0.92, -0.65], [-0.65, -0.65], [-0.65, -0.92], [0.65, -0.92], [0.65, -0.65], [0.92, -0.65], [0.92, 0.65], [0.65, 0.65], [0.65, 0.92], [-0.65, 0.92], [-0.65, 0.65], [-0.92, 0.65]]); break;
+    case 'ticket': pts([[-1.02, -0.7], [1.02, -0.7], [1.02, -0.22], [0.8, 0], [1.02, 0.22], [1.02, 0.7], [-1.02, 0.7], [-1.02, 0.22], [-0.8, 0], [-1.02, -0.22]]); break;
+    case 'cut-tl-br': pts([[-0.55, -0.9], [0.92, -0.9], [0.92, 0.55], [0.55, 0.9], [-0.92, 0.9], [-0.92, -0.55]]); break;
+    case 'cut-tr-bl': pts([[-0.92, -0.9], [0.55, -0.9], [0.92, -0.55], [0.92, 0.9], [-0.55, 0.9], [-0.92, 0.55]]); break;
+    case 'tab-top': pts([[-0.95, -0.6], [-0.45, -0.6], [-0.3, -0.92], [0.3, -0.92], [0.45, -0.6], [0.95, -0.6], [0.95, 0.88], [-0.95, 0.88]]); break;
+
+    // Organic & Natural (15)
+    case 'blob-2': radial(48, a => 0.85 + 0.11 * Math.cos(a * 4) + 0.04 * Math.sin(a * 2)); break;
+    case 'blob-3': radial(48, a => 0.84 + 0.12 * Math.sin(a * 2 + 0.6) + 0.05 * Math.cos(a * 6)); break;
+    case 'blob-4': radial(48, a => 0.86 + 0.09 * Math.sin(a * 5) + 0.06 * Math.cos(a * 3)); break;
+    case 'pebble': radial(48, a => 0.84 + 0.08 * Math.cos(a * 2 - 0.5) + 0.06 * Math.sin(a * 3)); break;
+    case 'egg': radial(48, a => 0.82 - 0.12 * Math.sin(a) + 0.06 * Math.cos(a * 2)); break;
+    case 'drop':
+      ctx.moveTo(cx, cy - r * 0.98);
+      ctx.bezierCurveTo(cx + r * 0.92, cy - r * 0.1, cx + r * 0.92, cy + r * 0.95, cx, cy + r * 0.95);
+      ctx.bezierCurveTo(cx - r * 0.92, cy + r * 0.95, cx - r * 0.92, cy - r * 0.1, cx, cy - r * 0.98);
+      ctx.closePath();
+      break;
+    case 'leaf':
+      ctx.moveTo(cx, cy - r * 0.96);
+      ctx.quadraticCurveTo(cx + r * 1.05, cy - r * 0.1, cx, cy + r * 0.96);
+      ctx.quadraticCurveTo(cx - r * 1.05, cy - r * 0.1, cx, cy - r * 0.96);
+      ctx.closePath();
+      break;
+    case 'clover-3': radial(64, a => 0.72 + 0.25 * Math.abs(Math.sin(a * 1.5))); break;
+    case 'clover-4': radial(64, a => 0.72 + 0.25 * Math.abs(Math.sin(a * 2))); break;
+    case 'flower-5': radial(64, a => 0.76 + 0.22 * Math.cos(a * 5)); break;
+    case 'flower-6': radial(64, a => 0.76 + 0.22 * Math.cos(a * 6)); break;
+    case 'flower-8': radial(64, a => 0.78 + 0.2 * Math.cos(a * 8)); break;
+    case 'cloud': radial(72, a => 0.78 + 0.14 * Math.abs(Math.cos(a * 3.5)) + 0.05 * Math.sin(a * 7)); break;
+    case 'flame': radial(56, a => 0.74 - 0.14 * Math.sin(a) + 0.14 * Math.sin(a * 3)); break;
+    case 'shell': radial(56, a => 0.8 + 0.1 * Math.cos(a * 9) + 0.08 * Math.sin(a)); break;
+
+    // Geometric, HUD & Creative (15)
+    case 'shield': pts([[-0.85, -0.85], [0.85, -0.85], [0.85, -0.05], [0.55, 0.52], [0, 0.98], [-0.55, 0.52], [-0.85, -0.05]]); break;
+    case 'badge': starN(12, 0.82); break;
+    case 'crest': pts([[-0.82, -0.9], [0, -0.72], [0.82, -0.9], [0.9, 0.1], [0.5, 0.68], [0, 0.98], [-0.5, 0.68], [-0.9, 0.1]]); break;
+    case 'banner': pts([[-0.98, -0.75], [0.98, -0.75], [0.78, 0], [0.98, 0.75], [-0.98, 0.75], [-0.78, 0]]); break;
+    case 'ribbon': pts([[-0.95, -0.68], [0.95, -0.68], [0.95, 0.92], [0, 0.42], [-0.95, 0.92]]); break;
+    case 'cross': pts([[-0.36, -0.95], [0.36, -0.95], [0.36, -0.36], [0.95, -0.36], [0.95, 0.36], [0.36, 0.36], [0.36, 0.95], [-0.36, 0.95], [-0.36, 0.36], [-0.95, 0.36], [-0.95, -0.36], [-0.36, -0.36]]); break;
+    case 'plus-fat': pts([[-0.48, -0.92], [0.48, -0.92], [0.48, -0.48], [0.92, -0.48], [0.92, 0.48], [0.48, 0.48], [0.48, 0.92], [-0.48, 0.92], [-0.48, 0.48], [-0.92, 0.48], [-0.92, -0.48], [-0.48, -0.48]]); break;
+    case 'hourglass': pts([[-0.88, -0.9], [0.88, -0.9], [0.3, 0], [0.88, 0.9], [-0.88, 0.9], [-0.3, 0]]); break;
+    case 'bowtie': pts([[-0.95, -0.8], [0, -0.2], [0.95, -0.8], [0.95, 0.8], [0, 0.2], [-0.95, 0.8]]); break;
+    case 'kite': pts([[0, -0.98], [0.76, -0.22], [0, 0.98], [-0.76, -0.22]]); break;
+    case 'gem': pts([[-0.55, -0.82], [0.55, -0.82], [0.98, -0.28], [0, 0.94], [-0.98, -0.28]]); break;
+    case 'crystal': pts([[0, -0.98], [0.68, -0.45], [0.68, 0.45], [0, 0.98], [-0.68, 0.45], [-0.68, -0.45]]); break;
+    case 'crown': pts([[-0.92, -0.4], [-0.45, -0.05], [0, -0.85], [0.45, -0.05], [0.92, -0.4], [0.78, 0.82], [-0.78, 0.82]]); break;
+    case 'moon-c': radial(56, a => 0.84 + 0.14 * Math.cos(a)); break;
+    case 'wave-box': radial(64, a => 0.86 + 0.08 * Math.sin(a * 4)); break;
+
+    // Scenes, Frames & Fun (15)
+    case 'speech-l': pts([[-0.95, -0.8], [0.95, -0.8], [0.95, 0.5], [-0.25, 0.5], [-0.7, 0.95], [-0.6, 0.5], [-0.95, 0.5]]); break;
+    case 'speech-r': pts([[-0.95, -0.8], [0.95, -0.8], [0.95, 0.5], [0.6, 0.5], [0.7, 0.95], [0.25, 0.5], [-0.95, 0.5]]); break;
+    case 'thought': radial(64, a => 0.8 + 0.15 * Math.sin(a * 6)); break;
+    case 'tv-retro': ctx.roundRect(cx - r * 1.05, cy - r * 0.82, r * 2.1, r * 1.64, r * 0.34); break;
+    case 'crt-curve': radial(64, a => {
+      const d = Math.pow(Math.abs(Math.cos(a)), 4) + Math.pow(Math.abs(Math.sin(a)), 4);
+      return 0.98 / Math.pow(d, 0.25);
+    }); break;
+    case 'monitor': pts([[-0.98, -0.85], [0.98, -0.85], [0.98, 0.55], [0.22, 0.55], [0.35, 0.9], [-0.35, 0.9], [-0.22, 0.55], [-0.98, 0.55]]); break;
+    case 'polaroid-sq': ctx.roundRect(cx - r * 0.88, cy - r * 0.94, r * 1.76, r * 1.88, 6); break;
+    case 'film-cell': ctx.roundRect(cx - r * 1.08, cy - r * 0.78, r * 2.16, r * 1.56, 10); break;
+    case 'book': pts([[-0.9, -0.88], [0.9, -0.88], [0.9, 0.88], [-0.9, 0.88], [-0.72, 0.7], [-0.72, -0.7]]); break;
+    case 'house': pts([[0, -0.96], [0.96, -0.15], [0.76, -0.15], [0.76, 0.92], [-0.76, 0.92], [-0.76, -0.15], [-0.96, -0.15]]); break;
+    case 'keyhole':
+      ctx.arc(cx, cy - r * 0.26, r * 0.56, Math.PI * 0.75, Math.PI * 0.25, false);
+      ctx.lineTo(cx + r * 0.52, cy + r * 0.92);
+      ctx.lineTo(cx - r * 0.52, cy + r * 0.92);
+      ctx.closePath();
+      break;
+    case 'bell':
+      ctx.moveTo(cx - r * 0.88, cy + r * 0.75);
+      ctx.quadraticCurveTo(cx - r * 0.65, cy - r * 0.95, cx, cy - r * 0.95);
+      ctx.quadraticCurveTo(cx + r * 0.65, cy - r * 0.95, cx + r * 0.88, cy + r * 0.75);
+      ctx.closePath();
+      break;
+    case 'vase': radial(56, a => 0.76 + 0.16 * Math.sin(a * 2 + 1.5) + 0.06 * Math.cos(a * 3)); break;
+    case 'splash': radial(72, a => 0.76 + 0.18 * Math.sin(a * 7) * Math.cos(a * 2)); break;
+    case 'gear': starN(10, 0.82); break;
+
+    default: ctx.arc(cx, cy, r, 0, Math.PI * 2);
   }
 }
 

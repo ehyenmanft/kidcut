@@ -41,7 +41,7 @@
 - Al pasar el ratón aparecen **`⚙`** (abre el estudio de configuración) y **`✖`** (cierra la burbuja).
 - **Segmentación de fondo en tiempo real 100 % offline** usando `selfie_segmentation.onnx` sobre `onnxruntime-web/wasm` (sin CDN ni servidores externos).
 - **50 fondos virtuales / wallpapers dentro del área enmarcada**: `Real`, `Transparente` (solo tu silueta flotando), `Blur Suave / Medio / Fuerte`, estudios, oficinas, synthwave, vaporwave, cyber city, tokyo night, galaxia, aurora, matrix, arcade, océano, bosque, sakura, fuego, volcán y más.
-- **90 estilos de borde/marco personalizables** (neones, degradados, brochazos, acuarela, tinta, puntos, spray, japonés/`kintsugi`/`torii-red`/`seigaiha`/`bamboo`/`shoji`/`zen-circle`, tech/`circuit-board`/`glitch-rgb`...) que siguen exactamente el perímetro de las **10 formas** sin desbordes.
+- **90 estilos de borde/marco personalizables** (neones, degradados, brochazos, acuarela, tinta, puntos, spray, japonés/`kintsugi`/`torii-red`/`seigaiha`/`bamboo`/`shoji`/`zen-circle`, tech/`circuit-board`/`glitch-rgb`...) que siguen exactamente el perímetro de las **90 formas** sin desbordes.
 - **Controles tipo Studio**: Color Marco 1 y 2, Grosor (`0–16 px`), Esquinas/Marco (`0–50 %`), Ángulo (`-45°` a `+45°`), Brillo y Contraste (`50–150 %`), Tamaño (`30–100 %`), Pos X/Y, Espejo y 8 filtros de color.
 
 ### 🎙️ KidNoez (Mejora de Voz en Vivo)

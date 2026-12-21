@@ -374,7 +374,8 @@ async fn test_api_camera_segmenter_and_style_validation() {
     .await;
     assert_eq!(seg_resp.status(), StatusCode::OK);
     let sjson: Value = serde_json::from_slice(&read_body_bytes(seg_resp).await).unwrap();
-    assert_eq!(sjson["shapes"].as_array().unwrap().len(), 10);
+    assert_eq!(sjson["shapes"].as_array().unwrap().len(), 90);
+    assert_eq!(sjson["borders"].as_array().unwrap().len(), 90);
 
     let style_resp = send(
         app,
